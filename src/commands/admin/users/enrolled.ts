@@ -5,6 +5,7 @@ import { getCommandParts, getAdminCourseContext } from '../../helpers';
 import { COURSES } from '../../../config';
 import { formatUserDisplayName } from '../../../services/userHelpers';
 import { calculateUserProgress } from '../../../services/courseService';
+import { logError } from '../../../logging';
 
 const USERS_PER_PAGE = 20;
 
@@ -220,7 +221,7 @@ export async function listUsersCommandCallback(ctx: Context) {
 
     return ctx.reply(result.message, replyMarkup);
   } catch (e) {
-    console.error(e);
+    logError('enrolled', e);
     return ctx.reply(USERS_ERROR);
   }
 }
@@ -301,7 +302,7 @@ export async function listUsersPaginationCallback(ctx: Context) {
     await ctx.editMessageText(result.message, replyMarkup);
     await ctx.answerCbQuery('');
   } catch (e) {
-    console.error('Error in listUsersPaginationCallback:', e);
+    logError('listUsersPaginationCallback', e);
     await ctx.answerCbQuery('⚠️ Помилка при завантаженні сторінки');
   }
 }

@@ -3,7 +3,8 @@ import { db } from '../../db';
 import { COURSES, VIDEO_DIFFICULTY } from '../../config';
 import { getDayConfig } from '../../services/courseService';
 import { isLessonCompleted } from '../../services/lessonService';
-import { COMPLETION_BUTTON_TEXT } from '../../messages';
+import { buildLessonButtons, sendLessonContent } from '../../delivery/paidContent';
+import { logError } from '../../logging';
 
 /**
  * Handle difficulty choice callbacks (easy/hard video selection)
@@ -101,64 +102,37 @@ export async function difficultyChoiceCallback(
       });
     } catch (editError) {
       // If editing fails, continue anyway (button action already completed)
-      console.error('Error removing difficulty buttons:', editError);
+      logError('lesson:difficulty:edit-markup', editError);
     }
 
-    // Send the selected video with title as caption
-    await bot.telegram.sendVideo(telegramId, videoFileId, {
-      caption: dayConfig.videoTitle,
-      parse_mode: 'HTML',
-    });
+    // Send the selected video with its title, then the description with buttons
+    const trackCompletion = courseConfig.trackLessonCompletion !== false;
+    const userId = Number(userEnrollmentRes.rows[0].user_id);
+    const isCompleted = trackCompletion
+      ? await isLessonCompleted(userId, courseId, day)
+      : false;
 
-    // Send video description if available
-    if (dayConfig.videoDescription) {
-      // Get user's internal ID to check completion status
-      const userId = userEnrollmentRes.rows[0].user_id;
-
-      // Build buttons array
-      const buttons: Array<{ text: string; callback_data: string }> = [];
-
-      // Add completion button if tracking is enabled and lesson not completed
-      const isCompletionTrackingEnabled =
-        courseConfig.trackLessonCompletion !== false;
-      if (isCompletionTrackingEnabled) {
-        const isCompleted = await isLessonCompleted(userId, courseId, day);
-        if (!isCompleted) {
-          buttons.push({
-            text: COMPLETION_BUTTON_TEXT,
-            callback_data: `complete_${courseId}_${day}`,
-          });
-        }
-      }
-
-      // Add custom buttons if available
-      if (dayConfig.customButtons && dayConfig.customButtons.length > 0) {
-        for (const customButton of dayConfig.customButtons) {
-          buttons.push({
-            text: customButton.text,
-            callback_data: `custom_${courseId}_${day}_${customButton.id}`,
-          });
-        }
-      }
-
-      // Send description with buttons if any, otherwise just description
-      if (buttons.length > 0) {
-        await bot.telegram.sendMessage(telegramId, dayConfig.videoDescription, {
-          parse_mode: 'HTML',
-          reply_markup: {
-            inline_keyboard: [buttons],
-          },
-        });
-      } else {
-        await bot.telegram.sendMessage(telegramId, dayConfig.videoDescription, {
-          parse_mode: 'HTML',
-        });
-      }
-    }
+    await sendLessonContent(
+      bot.telegram,
+      telegramId,
+      {
+        videoFileId,
+        caption: dayConfig.videoTitle,
+        description: dayConfig.videoDescription,
+        buttons: buildLessonButtons({
+          courseId,
+          day,
+          trackCompletion,
+          isCompleted,
+          customButtons: dayConfig.customButtons,
+        }),
+      },
+      'lesson:difficulty'
+    );
 
     await ctx.answerCbQuery('✅');
   } catch (error) {
-    console.error('Error in difficultyChoiceCallback:', error);
+    logError('lesson:difficulty', error);
     await ctx.answerCbQuery('⚠️ Помилка при надсиланні відео');
   }
 }

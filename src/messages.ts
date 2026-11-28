@@ -29,8 +29,7 @@ export const listUsers = (list: string) => `📋 Whitelist:\n${list}`;
 export const VIDEO_RECEIVED = '✅ Отримав file_id, перевір консоль';
 
 // Admin commands
-export const SEND_DAILY_START = '⏰ Надсилаю щоденні відео...';
-export const SEND_DAILY_COMPLETE = '✅ Щоденні відео надіслано';
+export const SEND_DAILY_START = '⏰ Досилаю сьогоднішні відео тим, кому їх ще не надіслано...';
 export const SEND_DAILY_ERROR = '⚠️ Помилка при надсиланні щоденніх відео';
 
 export const USERS_ERROR = '⚠️ Помилка при отриманні списку користувачів';
@@ -108,7 +107,7 @@ export const ADMIN_COMMANDS_HELP = `🛠️ Команди адміна:
 /genaccess [expires_days] — згенерувати код доступу для поточного курсу
 
 *Інше:*
-/senddaily — надіслати щоденні відео вручну
+/senddaily — дослати сьогоднішнє відео тим, кому його ще не надіслано (повторно не шле)
 /helpadmin — показати цю довідку`;
 
 // Access codes
@@ -248,3 +247,19 @@ export const LESSON_COMPLETED = (day: number) =>
 export const COMPLETION_ERROR = '⚠️ Помилка при відмітці завершення уроку.';
 export const COMPLETION_BUTTON_TEXT = '💪 Виконано!';
 export const COMPLETION_BUTTON_DISABLED_TEXT = '💚 Здоров\'я покращено!';
+
+// Review form after the last course day (sent by the evening slot)
+export const REVIEW_REQUEST_MESSAGE = `🎉 Вітаю з завершенням курсу!\n\nБуду дуже вдячна, якщо ти залишиш відгук про курс. Це допоможе мені покращити програму та допомогти іншим людям.\n\nПісля відгуку ти отримаєш бонусне відео! 🎁`;
+export const REVIEW_LEAVE_BUTTON_TEXT = '📝 Залишити відгук';
+export const REVIEW_DONE_BUTTON_TEXT = '✅ Я залишив(ла) відгук';
+export const BONUS_VIDEO_CAPTION = '🎁 Бонусне відео для тебе! Дякую за відгук! 💙';
+export const SEND_DAILY_SUMMARY = (sent: number, failed: number, blocked: number) =>
+  `✅ Готово. Надіслано: ${sent}, помилок: ${failed}, заблокували бота: ${blocked}. Ті, кому сьогодні вже надіслано, пропущені.`;
+export const SENDDAY_NOT_DELIVERED = (telegramId: number, reason: 'blocked' | 'failed') =>
+  reason === 'blocked'
+    ? `⚠️ Не доставлено ${telegramId}: людина заблокувала бота або не натискала Start. Позначено неактивною.`
+    : `⚠️ Не вдалося надіслати ${telegramId}. Деталі в логах.`;
+
+/** Prefix for a lesson missed after 22:00 and sent the next morning. */
+export const LATE_LESSON_LABEL = '⏪ Вчорашній урок';
+export const withLateLabel = (text: string) => `${LATE_LESSON_LABEL}\n\n${text}`;

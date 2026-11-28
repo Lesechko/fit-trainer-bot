@@ -2,6 +2,9 @@ import { Context } from 'telegraf';
 import type { Message } from 'telegraf/types';
 import { QueryResult } from 'pg';
 import { CourseVideoRow } from '../types';
+import { PAID_CONTENT } from '../delivery/paidContent';
+import { mapWithConcurrency, safeSend } from '../delivery/safeSend';
+import { logError } from '../logging';
 import {
   LISTVIDEOS_ERROR,
   LISTVIDEOS_EMPTY,
@@ -62,7 +65,7 @@ export async function getVideoByIdCommandCallback(ctx: Context) {
     await ctx.telegram.sendVideo(telegramId, fileId);
     return ctx.reply(GETVIDEO_SUCCESS(id));
   } catch (e) {
-    console.error('getVideoById error:', e);
+    logError('videos:getvideobyid-error', e);
     return ctx.reply(GETVIDEO_ERROR);
   }
 }
@@ -102,7 +105,7 @@ export async function listVideosCommandCallback(ctx: Context) {
       .join('\n');
     return ctx.reply(listVideos(list));
   } catch (err) {
-    console.error(err);
+    logError('videos', err);
     void ctx.reply(LISTVIDEOS_ERROR);
   }
 }
@@ -142,7 +145,7 @@ export async function addVideoCommandCallback(ctx: Context) {
       }
     }
   } catch (err) {
-    console.error(err);
+    logError('videos', err);
     void ctx.reply(ADDVIDEO_ERROR);
   }
 }
@@ -184,7 +187,7 @@ export async function addReferenceVideoCommandCallback(ctx: Context) {
       }
     }
   } catch (err) {
-    console.error(err);
+    logError('videos', err);
     void ctx.reply(ADDVIDEO_ERROR);
   }
 }
@@ -219,7 +222,7 @@ export async function delVideoCommandCallback(ctx: Context) {
       void ctx.reply(DELVIDEO_NOT_FOUND(day));
     }
   } catch (err) {
-    console.error(err);
+    logError('videos', err);
     void ctx.reply(DELVIDEO_ERROR);
   }
 }
@@ -239,29 +242,23 @@ export async function sendVideoBroadcastCommandCallback(ctx: Context) {
       return ctx.reply('⚠️ Спочатку встанови курс командою /setcourse <slug>');
     }
 
-    const res: QueryResult<{ telegram_id: number }> = await db.query(
-      'SELECT u.telegram_id FROM users u JOIN user_courses uc ON u.id = uc.user_id WHERE uc.course_id = $1',
+    const res: QueryResult<{ telegram_id: string | number }> = await db.query(
+      'SELECT u.telegram_id FROM users u JOIN user_courses uc ON u.id = uc.user_id WHERE uc.course_id = $1 AND u.blocked_at IS NULL',
       [adminContext.course_id]
     );
-    const users = res.rows;
 
-    let sent = 0;
-    await Promise.all(
-      users.map((u) =>
-        ctx.telegram
-          .sendVideo(u.telegram_id, fileId)
-          .then(() => {
-            sent += 1;
-          })
-          .catch((e: Error) => {
-            console.error(`Broadcast to ${u.telegram_id} failed:`, e.message);
-          })
-      )
-    );
+    // safeSend: retries 429 / network errors, marks blocked people, never throws.
+    const outcomes = await mapWithConcurrency(res.rows, 5, (u) => {
+      const telegramId = Number(u.telegram_id);
+      return safeSend(telegramId, 'admin:sendvideo', () =>
+        ctx.telegram.sendVideo(telegramId, fileId, PAID_CONTENT)
+      );
+    });
+    const sent = outcomes.filter((o) => o.ok).length;
 
     await ctx.reply(SENDVIDEO_DONE(sent));
   } catch (e) {
-    console.error('Broadcast error:', e);
+    logError('admin:sendvideo', e);
     await ctx.reply(SENDVIDEO_ERROR);
   }
 }

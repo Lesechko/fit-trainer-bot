@@ -3,6 +3,7 @@ import { QueryResult } from 'pg';
 import { isAdmin } from '../services/userService';
 import { AdminContextRow } from '../types';
 import { db } from '../db';
+import { logError } from '../logging';
 
 export function ensureFromAndAdmin(ctx: Context): boolean {
   if (!ctx.from) {
@@ -52,7 +53,7 @@ export async function getAdminCourseContext(
     );
     return res.rows[0] || null;
   } catch (e) {
-    console.error('Error getting admin context:', e);
+    logError('helpers:error-getting-admin-context', e);
     return null;
   }
 }

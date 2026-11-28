@@ -315,11 +315,14 @@ export const myCourse: CourseStaticConfig = {
 
 ```
 src/
-├── index.ts                 # Boot: DB → Telegraf long polling → cron
+├── index.ts                 # Boot: DB → bot.catch → scheduler → Telegraf long polling
+├── botErrors.ts             # bot.catch: log update type/id only, answer the button
+├── logging.ts               # logError/logWarn without personal data
 ├── config.ts                # Env + COURSES registry
 ├── messages.ts              # Shared UA copy
 ├── middleware.ts            # Pass-through guard (admin cmds use adminGuard)
-├── cron.ts                  # Daily videos + motivation schedules
+├── scheduler/               # 30 s tick: daily lesson/motivation (ledger, catch-up), delayed messages
+├── delivery/                # safeSend (403/429/retry), protect_content for paid material
 ├── db.ts / db/migrations.ts # Postgres schema + migrations
 ├── types.ts
 ├── courses/                 # Static course configs + JSON messages
@@ -335,7 +338,7 @@ src/
 └── services/                # video / course day math / lessons / notify
 ```
 
-Докладніше: [`docs/bot-structure-audit.md`](docs/bot-structure-audit.md).
+Докладніше: [`docs/bot-structure-audit.md`](docs/bot-structure-audit.md), надійність розсилок — [`docs/reliability.md`](docs/reliability.md).
 
 ### Як додати курс (коротко)
 

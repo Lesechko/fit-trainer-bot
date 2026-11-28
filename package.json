@@ -10,14 +10,14 @@
     "migrate": "npm run build && node dist/scripts/runMigrations.js",
     "lint": "eslint src --ext .ts",
     "lint:fix": "eslint src --ext .ts --fix",
-    "test": "npm run build && node --test dist/commands/user/utils/*.test.js"
+    "test": "npm run build && node --test \"dist/**/*.test.js\"",
+    "audit:predeploy": "npm run build && node dist/scripts/predeployAudit.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "dotenv": "^17.2.2",
-    "node-cron": "^4.2.1",
     "pg": "^8.11.3",
     "telegraf": "^4.16.3"
   },

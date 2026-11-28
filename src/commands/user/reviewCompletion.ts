@@ -3,6 +3,9 @@ import { QueryResult } from 'pg';
 import { db } from '../../db';
 import { COURSES } from '../../config';
 import { CourseVideoRow, CourseRow } from '../../types';
+import { PAID_CONTENT } from '../../delivery/paidContent';
+import { BONUS_VIDEO_CAPTION } from '../../messages';
+import { logError } from '../../logging';
 
 /**
  * Handle review completion callback
@@ -49,14 +52,15 @@ export async function reviewCompletionCallback(
 
     if (videoRes.rows[0]?.file_id) {
       await bot.telegram.sendVideo(telegramId, videoRes.rows[0].file_id, {
-        caption: '🎁 Бонусне відео для тебе! Дякую за відгук! 💙',
+        caption: BONUS_VIDEO_CAPTION,
         parse_mode: 'HTML',
+        ...PAID_CONTENT,
       });
     }
 
     await ctx.answerCbQuery('✅ Дякую за відгук!');
   } catch (error) {
-    console.error('Error in reviewCompletionCallback:', error);
+    logError('lesson:review-bonus', error);
     await ctx.answerCbQuery('⚠️ Помилка');
   }
 }

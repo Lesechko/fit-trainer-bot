@@ -6,6 +6,7 @@ import { EnrollmentRow } from './enrollmentTypes';
 import { sendDayVideoToUser } from '../../../services/videoService';
 import { redeemWithCode } from '../enrollment';
 import { findResponseMessageByCallback, enrichButtonsWithPaymentUrl, sendFlexibleMessage } from './messageHelpers';
+import { logError, logWarn } from '../../../logging';
 
 export async function handleRestartCourse(
   bot: Telegraf<Context>,
@@ -101,7 +102,7 @@ export async function handleStartDay1(
       inline_keyboard: [],
     });
   } catch (editError) {
-    console.error('Error editing message:', editError);
+    logError('callbackUtils:error-editing-message', editError);
   }
 }
 
@@ -151,7 +152,7 @@ export async function handleInstagramVideo(
 
     if (videoRes.rows.length === 0) {
       await ctx.answerCbQuery('⚠️ Відео не знайдено');
-      console.error(`Video with ID ${videoId} not found in database`);
+      logWarn('callbackUtils', `Video with ID ${videoId} not found in database`);
       return;
     }
 
@@ -167,12 +168,12 @@ export async function handleInstagramVideo(
       });
     } catch (editError) {
       // If editing fails, continue anyway (button action already completed)
-      console.error('Error removing button:', editError);
+      logError('callbackUtils:error-removing-button', editError);
     }
 
     await ctx.answerCbQuery('✅ Відео надіслано!');
   } catch (error) {
-    console.error('Error in handleInstagramVideo:', error);
+    logError('handleInstagramVideo', error);
     await ctx.answerCbQuery('⚠️ Помилка при надсиланні відео');
   }
 }
@@ -240,7 +241,7 @@ export async function handleInstagramFeedback(
     try {
       await ctx.editMessageReplyMarkup({ inline_keyboard: [] });
     } catch (editError) {
-      console.error('Error removing button:', editError);
+      logError('callbackUtils:error-removing-button', editError);
     }
 
     await sendFlexibleMessage(
@@ -253,7 +254,7 @@ export async function handleInstagramFeedback(
 
     await ctx.answerCbQuery('✅ Дякую за відгук!');
   } catch (error) {
-    console.error('Error in handleInstagramFeedback:', error);
+    logError('handleInstagramFeedback', error);
     await ctx.answerCbQuery('⚠️ Помилка при обробці відгуку');
   }
 }

@@ -15,10 +15,13 @@ import {
   SENDDAY_USER_NOT_FOUND,
   SENDDAY_INVALID_DAY,
   SENDDAY_VIDEO_NOT_FOUND,
+  SENDDAY_NOT_DELIVERED,
   CONTEXT_NOT_SET,
 } from '../../../messages';
 import { getCommandParts, getAdminCourseContext } from '../../helpers';
 import { COURSES } from '../../../config';
+import { logError } from '../../../logging';
+import { pgScheduledMessageStore } from '../../../scheduler/scheduledMessageStore';
 
 export async function deleteUserCommandCallback(ctx: Context) {
   const parts = getCommandParts(ctx);
@@ -49,12 +52,14 @@ export async function deleteUserCommandCallback(ctx: Context) {
       [userId]
     );
 
-    // Delete user — CASCADE removes user_courses and lesson_completions
+    // Delete user — CASCADE removes user_courses, lesson_completions and the delivery ledger
     await db.query('DELETE FROM users WHERE id = $1', [userId]);
+    // Planned Instagram follow-ups are keyed by Telegram id, not by users.id.
+    await pgScheduledMessageStore.cancelForUser(telegramId);
 
     return ctx.reply(DELETEUSER_SUCCESS(telegramId));
   } catch (e) {
-    console.error(e);
+    logError('admin:deleteuser', e);
     return ctx.reply(DELETEUSER_ERROR);
   }
 }
@@ -105,7 +110,7 @@ export async function removeUserCommandCallback(ctx: Context) {
 
     return ctx.reply(REMOVEUSER_SUCCESS(telegramId, user.course_title));
   } catch (e) {
-    console.error(e);
+    logError('admin:removeuser', e);
     return ctx.reply(REMOVEUSER_ERROR);
   }
 }
@@ -164,7 +169,7 @@ export function sendDayToUserCommandCallback(bot: Telegraf<Context>) {
 
       // If day has difficulty choice, send message with buttons instead of video
       if (dayConfig?.difficultyChoice) {
-        await sendDifficultyChoiceMessage(
+        const outcome = await sendDifficultyChoiceMessage(
           bot,
           telegramId,
           courseId,
@@ -172,7 +177,7 @@ export function sendDayToUserCommandCallback(bot: Telegraf<Context>) {
           dayConfig.difficultyChoice
         );
 
-        return ctx.reply(SENDDAY_SUCCESS(telegramId, day));
+        return ctx.reply(outcome.ok ? SENDDAY_SUCCESS(telegramId, day) : SENDDAY_NOT_DELIVERED(telegramId, outcome.reason));
       }
 
       // Check if video exists for this day (only daily videos)
@@ -185,12 +190,15 @@ export function sendDayToUserCommandCallback(bot: Telegraf<Context>) {
         return ctx.reply(SENDDAY_VIDEO_NOT_FOUND(day));
       }
 
-      // Send the video
-      await sendDayVideoToUser(bot, telegramId, courseId, courseSlug, day);
+      // Manual resend: bypasses the daily ledger on purpose.
+      const result = await sendDayVideoToUser(bot, telegramId, courseId, courseSlug, day);
 
-      return ctx.reply(SENDDAY_SUCCESS(telegramId, day));
+      if (result === 'missing') {
+        return ctx.reply(SENDDAY_VIDEO_NOT_FOUND(day));
+      }
+      return ctx.reply(result === 'sent' ? SENDDAY_SUCCESS(telegramId, day) : SENDDAY_NOT_DELIVERED(telegramId, result));
     } catch (e) {
-      console.error(e);
+      logError('admin:sendday', e);
       return ctx.reply(SENDDAY_ERROR);
     }
   };

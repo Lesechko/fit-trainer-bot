@@ -18,6 +18,8 @@ export async function ensureUserExists(
        first_name = EXCLUDED.first_name,
        last_name = EXCLUDED.last_name,
        language_code = EXCLUDED.language_code,
+       -- The person is talking to the bot again: scheduled sends resume.
+       blocked_at = NULL,
        updated_at = CASE 
          WHEN users.username IS DISTINCT FROM EXCLUDED.username 
            OR users.first_name IS DISTINCT FROM EXCLUDED.first_name

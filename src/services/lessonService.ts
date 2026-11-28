@@ -1,6 +1,7 @@
 import { db } from '../db';
 import { CourseStaticConfig } from '../types';
 import { calculateProgramDay } from './courseService';
+import { logError } from '../logging';
 
 /**
  * Check if a lesson is completed
@@ -18,7 +19,7 @@ export async function isLessonCompleted(
     
     return result.rows.length > 0;
   } catch (error) {
-    console.error('Error checking lesson completion:', error);
+    logError('lessonService:error-checking-lesson-completion', error);
     return false;
   }
 }
@@ -67,7 +68,7 @@ export async function getCourseProgress(
 
     return { currentDay, completedLessons, isCompleted };
   } catch (error) {
-    console.error('Error getting course progress:', error);
+    logError('lessonService:error-getting-course-progress', error);
     return { currentDay: 0, completedLessons: 0, isCompleted: false };
   }
 }

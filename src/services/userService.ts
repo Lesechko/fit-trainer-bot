@@ -3,6 +3,7 @@ import { ADMIN_ID } from '../config';
 import { COURSES } from '../config';
 import { NEW_USER_ENROLLMENT_NOTIFICATION, NEW_INSTAGRAM_USER_NOTIFICATION } from '../messages';
 import { formatUserDisplayName } from './userHelpers';
+import { logError } from '../logging';
 
 export function isAdmin(ctx: Context): boolean {
   return Boolean(ADMIN_ID && ctx.from && ctx.from.id === ADMIN_ID);
@@ -40,7 +41,7 @@ export async function notifyAdminNewEnrollment(
 
     await bot.telegram.sendMessage(ADMIN_ID, notificationMessage);
   } catch (error) {
-    console.error('Failed to send admin notification:', error);
+    logError('userService:failed-to-send-admin', error);
   }
 }
 
@@ -68,6 +69,6 @@ export async function notifyAdminNewInstagramUser(
     );
     await bot.telegram.sendMessage(ADMIN_ID, message);
   } catch (error) {
-    console.error('Failed to send admin Instagram user notification:', error);
+    logError('userService:failed-to-send-admin', error);
   }
 }

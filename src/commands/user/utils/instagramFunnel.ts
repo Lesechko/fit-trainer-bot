@@ -4,9 +4,9 @@ import { SITE_VISITOR_COURSE_NOT_FOUND } from '../../../messages';
 import { COURSES } from '../../../config';
 import { db } from '../../../db';
 import { ensureUserExists } from './userUtils';
-import { parseDelayToMs } from './delayUtils';
-import { resolveMessageById, sendFlexibleMessage } from './messageHelpers';
+import { scheduleFunnelStep } from './messageHelpers';
 import { notifyAdminNewInstagramUser } from '../../../services/userService';
+import { logError } from '../../../logging';
 
 /**
  * Handle users who come from Instagram funnel (via https://t.me/botname?start=instagram-funnelname)
@@ -103,42 +103,13 @@ export async function handleInstagramFunnel(
 
     // Video will be sent when button is clicked (via callback handler)
 
-    // Schedule follow-up messages in chain: each is sent after its delay from the previous one
+    // Follow-ups run as a chain: each step is due its delay after the previous send.
+    // Stored in the DB so a restart or deploy does not lose them.
     if (followUpMessages && followUpMessages.length > 0) {
-      const instagramMessages = courseConfig.instagramFunnel.instagramMessages;
-      const courseSlug = courseConfig.slug;
-      if (!instagramMessages) {
-        console.error(`Instagram messages not found for course: ${courseSlug}`);
-        return;
-      }
-
-      function scheduleNextFollowUp(index: number): void {
-        if (index >= followUpMessages!.length) {
-          return;
-        }
-        const followUp = followUpMessages![index];
-        const delayMs = parseDelayToMs(followUp.delay);
-        if (delayMs === null) {
-          console.error(`Invalid delay format: ${followUp.delay}`);
-          scheduleNextFollowUp(index + 1);
-          return;
-        }
-        const message = resolveMessageById(instagramMessages!, followUp.messageId);
-        if (!message) {
-          console.error(`Message ${followUp.messageId} not found`);
-          scheduleNextFollowUp(index + 1);
-          return;
-        }
-        setTimeout(async () => {
-          await sendFlexibleMessage(bot, telegramId, message, courseSlug, instagramMessages!);
-          scheduleNextFollowUp(index + 1);
-        }, delayMs);
-      }
-
-      scheduleNextFollowUp(0);
+      await scheduleFunnelStep(telegramId, courseConfig.slug, 0, new Date());
     }
   } catch (e) {
-    console.error('Error in handleInstagramFunnel:', e);
+    logError('instagram:funnel', e);
     await ctx.reply('⚠️ Помилка при обробці запиту');
   }
 }

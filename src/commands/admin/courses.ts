@@ -14,6 +14,7 @@ import {
 } from '../../messages';
 import { getCommandParts, getAdminCourseContext } from '../helpers';
 import { COURSES } from '../../config';
+import { logError } from '../../logging';
 
 export async function listCoursesCommandCallback(ctx: Context) {
   try {
@@ -38,7 +39,7 @@ export async function listCoursesCommandCallback(ctx: Context) {
 
     return ctx.reply(listCourseSlugs(slugList));
   } catch (e) {
-    console.error(e);
+    logError('courses', e);
     return ctx.reply(COURSES_EMPTY);
   }
 }
@@ -70,7 +71,7 @@ export async function setCourseContextCommandCallback(ctx: Context) {
 
     return ctx.reply(SETCOURSE_OK(slug));
   } catch (e) {
-    console.error(e);
+    logError('courses', e);
     return ctx.reply(SETCOURSE_USAGE);
   }
 }
@@ -87,7 +88,7 @@ export async function syncCoursesFromConfigCommandCallback(ctx: Context) {
 
     return ctx.reply(SYNC_COURSES_DONE);
   } catch (e) {
-    console.error(e);
+    logError('courses', e);
     return ctx.reply(SYNC_COURSES_ERROR);
   }
 }
@@ -106,7 +107,7 @@ export async function contextCommandCallback(ctx: Context) {
 
     return ctx.reply(CONTEXT_CURRENT(row.slug, row.title));
   } catch (e) {
-    console.error(e);
+    logError('courses', e);
     return ctx.reply(CONTEXT_NOT_SET);
   }
 }
