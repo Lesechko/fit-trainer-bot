@@ -19,15 +19,20 @@ async function applyCommand(bot: Telegraf<Context>, cmd: LeasedCommand): Promise
   }
 
   if (cmd.kind === 'enroll') {
-    await receiveEnrollCommand(bot, {
+    const result = await receiveEnrollCommand(bot, {
       enrollmentId: cmd.enrollmentId!,
       telegramId: Number(cmd.recipientRef),
       intensiveSlug: String(cmd.payload.intensiveSlug),
       startsOn: cmd.payload.startsOn ? String(cmd.payload.startsOn) : null,
       notice: cmd.payload.notice as EnrollNotice,
     });
+    if (typeof result === 'object') {
+      // Unknown intensive or the same one already running: never acked as applied.
+      await db.query('INSERT INTO processed_commands (id, outcome) VALUES ($1, $2) ON CONFLICT DO NOTHING', [cmd.id, 'rejected']);
+      return { id: cmd.id, outcome: 'rejected', reason: result.rejected };
+    }
   } else if (cmd.kind === 'revoke') {
-    await revokeEnrollment(cmd.enrollmentId!);
+    await revokeEnrollment(cmd.enrollmentId!, cmd.recipientRef && /^\d+$/.test(cmd.recipientRef) ? Number(cmd.recipientRef) : null);
   } else if (cmd.kind === 'restore') {
     await restoreEnrollment(bot, cmd.enrollmentId!);
   }

@@ -270,3 +270,5 @@ export const INTENSIVE_QUEUED = (title: string) => `📌 Інтенсив «${ti
 export const PLATFORM_MANAGED = '🛠 Курси й відео тепер редагуються в адмінці платформи («Інтенсиви»).';
 export const MEDIA_SAVED = '✅ Відео збережено в медіабібліотеку платформи. Його можна вибрати в редакторі уроків.';
 export const MEDIA_SAVE_FAILED = '⚠️ Не вдалося зберегти відео на платформі. Спробуй ще раз пізніше.';
+export const ENROLL_NOT_APPLIED = (enrollmentId: string, reason: 'unknown_intensive' | 'already_active') =>
+  `⚠️ Зарахування ${enrollmentId} не застосовано: ${reason === 'already_active' ? 'цей інтенсив у людини вже йде — прогрес не чіпали' : 'бот не знає цього інтенсиву'}. Перевір в адмінці платформи («Учасниці»).`;

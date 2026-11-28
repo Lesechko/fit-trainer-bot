@@ -139,7 +139,7 @@ const migrations: Migration[] = [
           starts_on DATE,
           notice TEXT NOT NULL,
           status TEXT NOT NULL DEFAULT 'pending'
-            CHECK (status IN ('pending', 'queued', 'applied', 'revoked')),
+            CHECK (status IN ('pending', 'queued', 'applied', 'revoked', 'rejected')),
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
