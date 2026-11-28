@@ -42,6 +42,7 @@ import { ADMIN_COMMANDS_HELP } from './messages';
 import { adminGuard } from './commands/helpers';
 import { platformConfig } from './platform/config';
 import { blockButtonCallback } from './platform/lessons';
+import { importPlatformCommandCallback } from './platform/importCommand';
 import { PLATFORM_MANAGED } from './messages';
 
 /** With PLATFORM_CATALOG on, courses and videos are edited in the platform admin. */
@@ -80,6 +81,7 @@ export function registerCommands(bot: Telegraf<Context>) {
   bot.command('setcourse', adminGuard(setCourseContextCommandCallback));
   bot.command('synccourses', adminGuard(platformManaged(syncCoursesFromConfigCommandCallback)));
   bot.command('context', adminGuard(contextCommandCallback));
+  bot.command('importplatform', adminGuard(importPlatformCommandCallback));
 
   // Video management commands
   bot.on(message('video'), videoUploadCallback);

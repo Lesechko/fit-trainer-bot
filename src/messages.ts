@@ -108,6 +108,7 @@ export const ADMIN_COMMANDS_HELP = `🛠️ Команди адміна:
 
 *Інше:*
 /senddaily — дослати сьогоднішнє відео тим, кому його ще не надіслано (повторно не шле)
+/importplatform [confirm] — перенести курс і учасниць на платформу (без confirm — пробний запуск)
 /helpadmin — показати цю довідку`;
 
 // Access codes
