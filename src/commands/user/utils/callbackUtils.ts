@@ -4,6 +4,10 @@ import { db } from '../../../db';
 import { UserRow } from '../../../types';
 import { EnrollmentRow } from './enrollmentTypes';
 import { sendDayVideoToUser } from '../../../services/videoService';
+import { platformConfig } from '../../../platform/config';
+import { findCatalogIntensive } from '../../../platform/catalogStore';
+import { reportLessonDelivered, sendCatalogLesson } from '../../../platform/lessons';
+import { buyUrlFor } from '../../../platform/buyLink';
 import { redeemWithCode } from '../enrollment';
 import { findResponseMessageByCallback, enrichButtonsWithPaymentUrl, sendFlexibleMessage } from './messageHelpers';
 import { logError, logWarn } from '../../../logging';
@@ -84,8 +88,8 @@ export async function handleStartDay1(
 
   const userId = userRes.rows[0].id;
 
-  const enrollmentRes: QueryResult<EnrollmentRow> = await db.query(
-    'SELECT c.slug FROM user_courses uc JOIN courses c ON c.id = uc.course_id WHERE uc.user_id = $1 AND uc.course_id = $2',
+  const enrollmentRes: QueryResult<EnrollmentRow & { id: number; enrollment_id: string | null }> = await db.query(
+    "SELECT c.slug, uc.id, uc.enrollment_id FROM user_courses uc JOIN courses c ON c.id = uc.course_id WHERE uc.user_id = $1 AND uc.course_id = $2 AND uc.status <> 'revoked'",
     [userId, courseId]
   );
 
@@ -95,7 +99,19 @@ export async function handleStartDay1(
   }
 
   const courseSlug = enrollmentRes.rows[0].slug;
-  await sendDayVideoToUser(bot, telegramId, courseId, courseSlug, 1);
+  const catalog = platformConfig.catalogEnabled ? findCatalogIntensive(courseSlug) : null;
+  const sent = catalog
+    ? (await sendCatalogLesson(bot, telegramId, catalog, 1)).ok
+    : (await sendDayVideoToUser(bot, telegramId, courseId, courseSlug, 1)) === 'sent';
+  if (sent) {
+    await reportLessonDelivered({
+      intensive: catalog,
+      maxDay: Number.MAX_SAFE_INTEGER,
+      enrollmentId: enrollmentRes.rows[0].enrollment_id ?? `ie-bot-${enrollmentRes.rows[0].id}`,
+      telegramId,
+      day: 1,
+    });
+  }
 
   try {
     await ctx.editMessageReplyMarkup({
@@ -236,7 +252,7 @@ export async function handleInstagramFeedback(
       return;
     }
 
-    enrichButtonsWithPaymentUrl(responseMessage, courseConfig.siteVisitor?.paymentUrl, courseConfig.slug);
+    enrichButtonsWithPaymentUrl(responseMessage, buyUrlFor(courseConfig.slug, courseConfig.siteVisitor?.paymentUrl), courseConfig.slug);
 
     try {
       await ctx.editMessageReplyMarkup({ inline_keyboard: [] });

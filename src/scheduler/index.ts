@@ -13,6 +13,9 @@ import { processDueMessages } from './scheduledMessages';
 import { pgScheduledMessageStore } from './scheduledMessageStore';
 import { readSchedulerEnv } from './settings';
 import { planDailySlots, type PlannedSlot } from './slots';
+import { findCatalogIntensive } from '../platform/catalogStore';
+import { platformConfig } from '../platform/config';
+import { catalogToScheduleConfig, reportLessonDelivered } from '../platform/lessons';
 import { createChangeLogger } from './pausedLog';
 import { MAX_DAILY_ATTEMPTS } from './dailyDelivery';
 
@@ -31,6 +34,12 @@ async function loadActiveCourses(): Promise<ScheduledCourse[]> {
   );
   const courses: ScheduledCourse[] = [];
   for (const row of res.rows) {
+    // PLATFORM_CATALOG=true: the platform's intensive wins over the code config.
+    const catalog = platformConfig.catalogEnabled ? findCatalogIntensive(row.slug) : null;
+    if (catalog) {
+      courses.push({ id: Number(row.id), slug: row.slug, config: catalogToScheduleConfig(catalog), catalog });
+      continue;
+    }
     const config = COURSES.find((c) => c.slug === row.slug);
     if (config) {
       courses.push({ id: Number(row.id), slug: row.slug, config });
@@ -68,10 +77,23 @@ function runSlot(
     kind: slot.kind,
     localDate: slot.localDate,
     maxDay: slot.kind === 'lesson' ? lessonMaxDay(course.config) : course.config.days.length,
-    deliver: (target) =>
-      slot.kind === 'lesson'
-        ? deliverLesson(bot, course, target, { late: slot.late })
-        : deliverMotivation(bot, course, target),
+    deliver: async (target) => {
+      if (slot.kind !== 'lesson') {
+        return deliverMotivation(bot, course, target);
+      }
+      const result = await deliverLesson(bot, course, target, { late: slot.late });
+      if (result === 'sent') {
+        // Rows from before the platform link use the importer's id (ie-bot-<user_courses.id>).
+        await reportLessonDelivered({
+          intensive: course.catalog ?? null,
+          maxDay: lessonMaxDay(course.config),
+          enrollmentId: target.enrollmentId ?? `ie-bot-${target.userCourseId}`,
+          telegramId: target.telegramId,
+          day: target.day,
+        });
+      }
+      return result;
+    },
   });
 }
 

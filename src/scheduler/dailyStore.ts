@@ -7,6 +7,8 @@ type TargetRow = {
   user_id: number;
   telegram_id: string | number;
   day: number;
+  enrollment_id: string | null;
+  day1_auto: boolean | null;
 };
 
 /** Course day for $localDate: start_date is day 1 (same rule as before, in the course time zone). */
@@ -16,7 +18,7 @@ export const pgDailyStore: DailyStore = {
   async listTargets({ courseId, kind, localDate, maxDay, maxAttempts }) {
     const res: QueryResult<TargetRow> = await db.query(
       `SELECT uc.id AS user_course_id, u.id AS user_id, u.telegram_id,
-              ${DAY_EXPR}::int AS day
+              ${DAY_EXPR}::int AS day, uc.enrollment_id, uc.day1_auto
          FROM user_courses uc
          JOIN users u ON u.id = uc.user_id
          LEFT JOIN daily_deliveries dd
@@ -25,6 +27,7 @@ export const pgDailyStore: DailyStore = {
           AND dd.day = ${DAY_EXPR}
         WHERE uc.course_id = $1
           AND u.blocked_at IS NULL
+          AND uc.status <> 'revoked'
           AND ${DAY_EXPR} BETWEEN 1 AND $4
           AND (dd.id IS NULL OR (dd.status = 'failed' AND dd.attempts < $5))
         ORDER BY uc.id`,
@@ -37,6 +40,8 @@ export const pgDailyStore: DailyStore = {
         userId: Number(row.user_id),
         telegramId: Number(row.telegram_id),
         day: Number(row.day),
+        enrollmentId: row.enrollment_id,
+        day1Auto: row.day1_auto === true,
       })
     );
   },

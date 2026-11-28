@@ -7,7 +7,8 @@ import { logError } from '../logging';
  *   sent, step + 1 is scheduled (each delay counts from the previous send).
  * - `followup`: a message's own `followUpMessages`, scheduled when it is sent.
  */
-export type ScheduledKind = 'funnel' | 'followup';
+/** `welcome`: 09:00 greeting of a queued intensive (message_id = enrollment id). */
+export type ScheduledKind = 'funnel' | 'followup' | 'welcome';
 
 export type ScheduledMessage = {
   id: number;

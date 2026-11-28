@@ -3,6 +3,9 @@ import type { Message } from 'telegraf/types';
 import { QueryResult } from 'pg';
 import { CourseVideoRow } from '../types';
 import { PAID_CONTENT } from '../delivery/paidContent';
+import { isPlatformSyncEnabled } from '../platform/config';
+import { platformRequest } from '../platform/client';
+import { MEDIA_SAVED, MEDIA_SAVE_FAILED } from '../messages';
 import { mapWithConcurrency, safeSend } from '../delivery/safeSend';
 import { logError } from '../logging';
 import {
@@ -70,12 +73,23 @@ export async function getVideoByIdCommandCallback(ctx: Context) {
   }
 }
 
-export function videoUploadCallback(ctx: Context) {
+export async function videoUploadCallback(ctx: Context) {
   const message = ctx.message as Message.VideoMessage | undefined;
   const video = message?.video;
 
-  if (video?.file_id && isAdmin(ctx)) {
-    return ctx.reply(video.file_id);
+  if (!video?.file_id || !isAdmin(ctx)) {
+    return;
+  }
+  await ctx.reply(video.file_id);
+  // Media library on the platform: the editor picks videos from there.
+  if (isPlatformSyncEnabled()) {
+    const saved = await platformRequest('POST', '/media', {
+      fileId: video.file_id,
+      fileUniqueId: video.file_unique_id,
+      title: message?.caption?.trim() || video.file_name || '',
+      durationSec: video.duration ?? null,
+    });
+    await ctx.reply(saved.ok ? MEDIA_SAVED : MEDIA_SAVE_FAILED);
   }
 }
 

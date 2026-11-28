@@ -16,6 +16,8 @@ import {
 } from '../messages';
 import type { DailyTarget, DeliveryResult } from './dailyDelivery';
 import { planLesson } from './lessonPlan';
+import { catalogMotivation, planCatalogLesson, type CatalogIntensive } from '../platform/catalogTypes';
+import { sendCatalogLesson } from '../platform/lessons';
 
 export { lessonMaxDay } from './lessonPlan';
 
@@ -23,6 +25,8 @@ export type ScheduledCourse = {
   id: number;
   slug: string;
   config: CourseStaticConfig;
+  /** Set when PLATFORM_CATALOG is on and the platform has this intensive. */
+  catalog?: CatalogIntensive;
 };
 
 /**
@@ -35,6 +39,14 @@ export async function deliverLesson(
   target: DailyTarget,
   options: { late: boolean } = { late: false }
 ): Promise<DeliveryResult> {
+  if (course.catalog) {
+    if (planCatalogLesson(course.catalog, target.day, target.day1Auto === true) === 'skip') {
+      return 'skipped';
+    }
+    const outcome = await sendCatalogLesson(bot, target.telegramId, course.catalog, target.day, { late: options.late });
+    return outcomeToResult(outcome);
+  }
+
   const plan = planLesson(course.config, target.day);
 
   switch (plan) {
@@ -97,7 +109,7 @@ export async function deliverMotivation(
   course: ScheduledCourse,
   target: DailyTarget
 ): Promise<DeliveryResult> {
-  const text = getMotivationMessage(course.config, target.day);
+  const text = course.catalog ? catalogMotivation(course.catalog, target.day) : getMotivationMessage(course.config, target.day);
   if (!text) {
     return 'skipped';
   }

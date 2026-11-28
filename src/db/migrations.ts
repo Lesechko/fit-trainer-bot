@@ -104,6 +104,75 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // Platform intensives: which platform enrollment a delivery row belongs to,
+    // revoke without deleting progress, day 1 at the lesson time for a queued start.
+    name: 'platform_user_courses_columns',
+    up: async () => {
+      await db.query('ALTER TABLE user_courses ADD COLUMN IF NOT EXISTS enrollment_id TEXT');
+      await db.query("ALTER TABLE user_courses ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active'");
+      await db.query('ALTER TABLE user_courses ADD COLUMN IF NOT EXISTS day1_auto BOOLEAN NOT NULL DEFAULT FALSE');
+      await db.query(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_user_courses_enrollment_id ON user_courses (enrollment_id) WHERE enrollment_id IS NOT NULL'
+      );
+      await db.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS platform_started_reported_at TIMESTAMPTZ');
+    },
+  },
+  {
+    // Cached platform catalog (the bot keeps working while the platform is down),
+    // enrollments received from the platform, applied commands, outgoing events.
+    name: 'create_platform_sync_tables',
+    up: async () => {
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS platform_catalog (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          version TEXT NOT NULL,
+          catalog JSONB NOT NULL,
+          fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS platform_enrollments (
+          enrollment_id TEXT PRIMARY KEY,
+          telegram_id BIGINT NOT NULL,
+          intensive_slug TEXT NOT NULL,
+          starts_on DATE,
+          notice TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending'
+            CHECK (status IN ('pending', 'queued', 'applied', 'revoked')),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
+      await db.query(
+        "CREATE INDEX IF NOT EXISTS idx_platform_enrollments_pending ON platform_enrollments (telegram_id) WHERE status = 'pending'"
+      );
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS processed_commands (
+          id TEXT PRIMARY KEY,
+          outcome TEXT NOT NULL,
+          processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS platform_events_outbox (
+          id UUID PRIMARY KEY,
+          type TEXT NOT NULL,
+          payload JSONB NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          sent_at TIMESTAMPTZ
+        )
+      `);
+      await db.query(
+        'CREATE INDEX IF NOT EXISTS idx_platform_events_unsent ON platform_events_outbox (created_at) WHERE sent_at IS NULL'
+      );
+      // 09:00 welcome of a queued intensive is a stored delayed message too.
+      await db.query('ALTER TABLE scheduled_messages DROP CONSTRAINT IF EXISTS scheduled_messages_kind_check');
+      await db.query(
+        "ALTER TABLE scheduled_messages ADD CONSTRAINT scheduled_messages_kind_check CHECK (kind IN ('funnel', 'followup', 'welcome'))"
+      );
+    },
+  },
   // Add future migrations here
 ];
 

@@ -17,9 +17,22 @@ import { resolveStartRoute } from './utils/startRoute';
 import { handleSiteUser } from './utils/siteVisitor';
 import { handlePaymentCompletion } from './utils/paymentCompletion';
 import { handleInstagramFunnel } from './utils/instagramFunnel';
+import { isPlatformSyncEnabled } from '../../platform/config';
+import { onStartForPlatform } from '../../platform/enrollments';
 import { logError } from '../../logging';
 
 export function startCommandCallback(bot: Telegraf<Context>) {
+  const route = routeStart(bot);
+  return async (ctx: Context) => {
+    await route(ctx);
+    // Paid on the platform before opening the bot: enroll now.
+    if (isPlatformSyncEnabled()) {
+      await onStartForPlatform(bot, ctx);
+    }
+  };
+}
+
+function routeStart(bot: Telegraf<Context>) {
   return (ctx: Context) => {
     if (!ctx.from) {
       return;

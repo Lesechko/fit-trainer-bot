@@ -263,3 +263,9 @@ export const SENDDAY_NOT_DELIVERED = (telegramId: number, reason: 'blocked' | 'f
 /** Prefix for a lesson missed after 22:00 and sent the next morning. */
 export const LATE_LESSON_LABEL = '⏪ Вчорашній урок';
 export const withLateLabel = (text: string) => `${LATE_LESSON_LABEL}\n\n${text}`;
+
+// Platform intensives
+export const INTENSIVE_QUEUED = (title: string) => `📌 Інтенсив «${title}» стартує після завершення поточного. Я напишу тобі в день старту.`;
+export const PLATFORM_MANAGED = '🛠 Курси й відео тепер редагуються в адмінці платформи («Інтенсиви»).';
+export const MEDIA_SAVED = '✅ Відео збережено в медіабібліотеку платформи. Його можна вибрати в редакторі уроків.';
+export const MEDIA_SAVE_FAILED = '⚠️ Не вдалося зберегти відео на платформі. Спробуй ще раз пізніше.';

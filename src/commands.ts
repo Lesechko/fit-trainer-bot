@@ -40,6 +40,14 @@ import {
 import { sendDailyCommandCallback } from './commands/misc';
 import { ADMIN_COMMANDS_HELP } from './messages';
 import { adminGuard } from './commands/helpers';
+import { platformConfig } from './platform/config';
+import { blockButtonCallback } from './platform/lessons';
+import { PLATFORM_MANAGED } from './messages';
+
+/** With PLATFORM_CATALOG on, courses and videos are edited in the platform admin. */
+function platformManaged<T extends Context>(callback: (ctx: T) => unknown): (ctx: T) => unknown {
+  return (ctx: T) => (platformConfig.catalogEnabled ? ctx.reply(PLATFORM_MANAGED) : callback(ctx));
+}
 
 export function registerCommands(bot: Telegraf<Context>) {
   // User commands
@@ -57,11 +65,12 @@ export function registerCommands(bot: Telegraf<Context>) {
   bot.action(/^review_completed_\d+$/, (ctx) => reviewCompletionCallback(bot, ctx));
   bot.action(/^instagram_video_.+$/, (ctx) => instagramVideoCallback(bot, ctx));
   bot.action(/^instagram_feedback_.+$/, (ctx) => instagramFeedbackCallback(bot, ctx));
+  bot.action(/^ib:/, (ctx) => blockButtonCallback(bot, ctx));
   bot.action(/^listusers_page_\d+/, adminGuard(listUsersPaginationCallback));
   bot.action(/^listsiteusers_page_\d+/, adminGuard(listSiteUsersPaginationCallback));
 
   // Admin course management
-  bot.command('genaccess', adminGuard(genAccessCodeCommandCallback));
+  bot.command('genaccess', adminGuard(platformManaged(genAccessCodeCommandCallback)));
   bot.command('listusers', adminGuard(listUsersCommandCallback));
   bot.command('listsiteusers', adminGuard(listSiteUsersCommandCallback));
   bot.command('removeuser', adminGuard(removeUserCommandCallback));
@@ -69,16 +78,16 @@ export function registerCommands(bot: Telegraf<Context>) {
   bot.command('sendday', adminGuard(sendDayToUserCommandCallback(bot)));
   bot.command('courses', adminGuard(listCoursesCommandCallback));
   bot.command('setcourse', adminGuard(setCourseContextCommandCallback));
-  bot.command('synccourses', adminGuard(syncCoursesFromConfigCommandCallback));
+  bot.command('synccourses', adminGuard(platformManaged(syncCoursesFromConfigCommandCallback)));
   bot.command('context', adminGuard(contextCommandCallback));
 
   // Video management commands
   bot.on(message('video'), videoUploadCallback);
   bot.command('listvideos', adminGuard(listVideosCommandCallback));
   bot.command('getvideo', adminGuard(getVideoByIdCommandCallback));
-  bot.command('addvideo', adminGuard(addVideoCommandCallback));
-  bot.command('addref', adminGuard(addReferenceVideoCommandCallback));
-  bot.command('delvideo', adminGuard(delVideoCommandCallback));
+  bot.command('addvideo', adminGuard(platformManaged(addVideoCommandCallback)));
+  bot.command('addref', adminGuard(platformManaged(addReferenceVideoCommandCallback)));
+  bot.command('delvideo', adminGuard(platformManaged(delVideoCommandCallback)));
   bot.command('sendvideo', adminGuard(sendVideoBroadcastCommandCallback));
 
   // Misc commands
