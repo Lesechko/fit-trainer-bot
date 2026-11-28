@@ -10,6 +10,7 @@ import {
 } from '../../messages';
 import { getCommandParts } from '../helpers';
 import { generateAccessCode } from '../user/utils/accessCodeFormat';
+import { logError } from '../../logging';
 
 export async function genAccessCodeCommandCallback(ctx: Context) {
   const parts = getCommandParts(ctx);
@@ -62,7 +63,7 @@ export async function genAccessCodeCommandCallback(ctx: Context) {
     }
     return;
   } catch (e) {
-    console.error(e);
+    logError('accessCodes', e);
     return ctx.reply(GENACCESS_ERROR);
   }
 }

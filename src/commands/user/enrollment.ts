@@ -17,6 +17,7 @@ import { resolveStartRoute } from './utils/startRoute';
 import { handleSiteUser } from './utils/siteVisitor';
 import { handlePaymentCompletion } from './utils/paymentCompletion';
 import { handleInstagramFunnel } from './utils/instagramFunnel';
+import { logError } from '../../logging';
 
 export function startCommandCallback(bot: Telegraf<Context>) {
   return (ctx: Context) => {
@@ -27,12 +28,10 @@ export function startCommandCallback(bot: Telegraf<Context>) {
     const route = resolveStartRoute(getCommandParam(ctx));
     switch (route.kind) {
       case 'ask_code':
-        void ctx.reply(START_ASK_CODE);
-        return;
+        return ctx.reply(START_ASK_CODE);
       case 'member':
         // Soft landing for cabinet reminders — no enroll, no access-code prompt.
-        void ctx.reply(START_MEMBER_CONNECTED);
-        return;
+        return ctx.reply(START_MEMBER_CONNECTED);
       case 'paid':
         return handlePaymentCompletion(bot, ctx, route.slug);
       case 'site':
@@ -112,7 +111,7 @@ export async function redeemWithCode(
     await enrollUserInCourse(userId, codeRow, startDate, 'code');
     await sendEnrollmentConfirmation(bot, ctx, codeRow, startDate);
   } catch (e) {
-    console.error(e);
+    logError('enrollment', e);
     return ctx.reply(REDEEM_INVALID);
   }
 }
@@ -133,7 +132,7 @@ export async function restartCourseCallback(
   try {
     await handleRestartCourse(bot, ctx, callbackData);
   } catch (error) {
-    console.error('Error in restartCourseCallback:', error);
+    logError('restartCourseCallback', error);
     await ctx.answerCbQuery('⚠️ Помилка при перезапуску курсу');
   }
 }
@@ -155,7 +154,7 @@ export async function startDay1Callback(bot: Telegraf<Context>, ctx: Context) {
   try {
     await handleStartDay1(bot, ctx, callbackData);
   } catch (error) {
-    console.error('Error in startDay1Callback:', error);
+    logError('startDay1Callback', error);
     await ctx.answerCbQuery('⚠️ Помилка при надсиланні відео');
   }
 }
@@ -173,7 +172,7 @@ export async function instagramVideoCallback(bot: Telegraf<Context>, ctx: Contex
   try {
     await handleInstagramVideo(bot, ctx, callbackData);
   } catch (error) {
-    console.error('Error in instagramVideoCallback:', error);
+    logError('instagramVideoCallback', error);
     await ctx.answerCbQuery('⚠️ Помилка при надсиланні відео');
   }
 }
@@ -191,7 +190,7 @@ export async function instagramFeedbackCallback(bot: Telegraf<Context>, ctx: Con
   try {
     await handleInstagramFeedback(bot, ctx, callbackData);
   } catch (error) {
-    console.error('Error in instagramFeedbackCallback:', error);
+    logError('instagramFeedbackCallback', error);
     await ctx.answerCbQuery('⚠️ Помилка при обробці відгуку');
   }
 }

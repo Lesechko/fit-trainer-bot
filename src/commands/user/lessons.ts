@@ -4,6 +4,7 @@ import {
   LESSON_COMPLETED,
   COMPLETION_ERROR,
 } from '../../messages';
+import { logError } from '../../logging';
 
 export async function lessonCompletionCallback(ctx: Context) {
   if (!ctx.from) {
@@ -55,7 +56,7 @@ export async function lessonCompletionCallback(ctx: Context) {
         inline_keyboard: []
       });
     } catch (editError) {
-      console.error('Error editing message:', editError);
+      logError('lessons:error-editing-message', editError);
       // If editing fails, just answer the callback query
       await ctx.answerCbQuery(LESSON_COMPLETED(day));
       return;
@@ -63,7 +64,7 @@ export async function lessonCompletionCallback(ctx: Context) {
 
     await ctx.answerCbQuery(LESSON_COMPLETED(day));
   } catch (error) {
-    console.error('Error in lessonCompletionCallback:', error);
+    logError('lessonCompletionCallback', error);
     await ctx.answerCbQuery(COMPLETION_ERROR);
   }
 }

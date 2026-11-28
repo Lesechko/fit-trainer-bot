@@ -6,6 +6,7 @@ import { ensureUserExists } from './userUtils';
 import { handleExistingEnrollment, enrollUserInCourse } from './enrollmentUtils';
 import { sendEnrollmentConfirmation } from './enrollmentNotifications';
 import { getCourseFromDb, createAccessCodeForPayment } from './enrollmentHelpers';
+import { logError } from '../../../logging';
 
 /**
  * Handle users who return from payment service (via https://t.me/botname?start=paid-courseslug)
@@ -61,7 +62,7 @@ export async function handlePaymentCompletion(
     await enrollUserInCourse(userId, codeRow, startDate, 'paid');
     await sendEnrollmentConfirmation(bot, ctx, codeRow, startDate);
   } catch (e) {
-    console.error('Error in handlePaymentCompletion:', e);
+    logError('handlePaymentCompletion', e);
     await ctx.reply(PAYMENT_COMPLETION_ERROR);
   }
 }

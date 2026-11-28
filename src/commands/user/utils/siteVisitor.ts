@@ -2,6 +2,7 @@ import { Context } from 'telegraf';
 import { SITE_VISITOR_COURSE_NOT_FOUND } from '../../../messages';
 import { COURSES } from '../../../config';
 import { ensureUserExists } from './userUtils';
+import { logWarn } from '../../../logging';
 
 /**
  * Handle users who come from the website (via https://t.me/botname?start=site-courseslug)
@@ -21,7 +22,7 @@ export async function handleSiteUser(ctx: Context, courseSlug: string): Promise<
 
   // Check if payment URL is configured
   if (!paymentUrl) {
-    console.error(`PAYMENT_URL not configured for course: ${courseSlug}`);
+    logWarn('siteVisitor', `PAYMENT_URL not configured for course: ${courseSlug}`);
     await ctx.reply(greeting, { parse_mode: 'HTML' });
     return;
   }

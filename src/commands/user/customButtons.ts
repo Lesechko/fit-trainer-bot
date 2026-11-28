@@ -3,6 +3,8 @@ import type { InlineKeyboardButton } from '@telegraf/types/markup';
 import { db } from '../../db';
 import { COURSES } from '../../config';
 import { getDayConfig } from '../../services/courseService';
+import { PAID_CONTENT } from '../../delivery/paidContent';
+import { logError } from '../../logging';
 
 /**
  * Handle custom button callbacks (e.g., extra videos, messages, URLs)
@@ -87,7 +89,8 @@ export async function customButtonCallback(
         // Send extra video
         await bot.telegram.sendVideo(
           telegramId,
-          customButton.action.videoFileId
+          customButton.action.videoFileId,
+          PAID_CONTENT
         );
 
         // Send optional message after video
@@ -97,6 +100,7 @@ export async function customButtonCallback(
             customButton.action.message,
             {
               parse_mode: 'HTML',
+              ...PAID_CONTENT,
             }
           );
         }
@@ -107,6 +111,7 @@ export async function customButtonCallback(
         // Send text message
         await bot.telegram.sendMessage(telegramId, customButton.action.text, {
           parse_mode: 'HTML',
+          ...PAID_CONTENT,
         });
         break;
       }
@@ -152,13 +157,13 @@ export async function customButtonCallback(
         }
       } catch (editError) {
         // If editing fails, just log it (button action already completed)
-        console.error('Error removing button from message:', editError);
+        logError('lesson:custom-button:edit-markup', editError);
       }
     }
 
     await ctx.answerCbQuery('✅');
   } catch (error) {
-    console.error('Error in customButtonCallback:', error);
+    logError('lesson:custom-button', error);
     await ctx.answerCbQuery('⚠️ Помилка при обробці запиту');
   }
 }

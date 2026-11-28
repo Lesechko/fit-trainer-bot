@@ -3,6 +3,7 @@ import { db } from '../../../db';
 import { USERS_ERROR } from '../../../messages';
 import { getCommandParts } from '../../helpers';
 import { formatUserDisplayName } from '../../../services/userHelpers';
+import { logError } from '../../../logging';
 
 const USERS_PER_PAGE = 20;
 
@@ -185,7 +186,7 @@ export async function listSiteUsersCommandCallback(ctx: Context) {
 
     return ctx.reply(result.message, replyMarkup);
   } catch (e) {
-    console.error(e);
+    logError('siteUsers', e);
     return ctx.reply(USERS_ERROR);
   }
 }
@@ -258,7 +259,7 @@ export async function listSiteUsersPaginationCallback(ctx: Context) {
     await ctx.editMessageText(result.message, replyMarkup);
     await ctx.answerCbQuery();
   } catch (e) {
-    console.error('Error in listSiteUsersPaginationCallback:', e);
+    logError('listSiteUsersPaginationCallback', e);
     await ctx.answerCbQuery('⚠️ Помилка при завантаженні');
   }
 }

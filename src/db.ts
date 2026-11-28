@@ -1,6 +1,7 @@
 import { Pool } from 'pg';
 import { DATABASE_URL } from './config';
 import { UserRow } from './types';
+import { logError } from './logging';
 
 export const db = new Pool({
   connectionString: DATABASE_URL,
@@ -48,7 +49,7 @@ export async function migrateTelegramIdToBigint(): Promise<void> {
 
     console.log('✅ telegram_id migration completed (or was not needed)');
   } catch (e) {
-    console.error('⚠️ telegram_id migration failed (non-fatal):', e);
+    logError('db:telegram-id-migration-failed', e);
   }
 }
 
@@ -153,7 +154,7 @@ export async function initializeSchema(): Promise<void> {
       `);
     } catch (migrationError) {
       // Migration errors are not critical - log and continue
-      console.warn('⚠️ Schema migration warning (non-critical):', migrationError);
+      logError('db:schema-migration-warning-non', migrationError);
     }
 
     await db.query(`
@@ -225,7 +226,7 @@ export async function initializeSchema(): Promise<void> {
 
     console.log('✅ Database schema initialized successfully');
   } catch (error) {
-    console.error('❌ Database initialization failed:', error);
+    logError('db:database-initialization-failed', error);
     throw error;
   }
 }
