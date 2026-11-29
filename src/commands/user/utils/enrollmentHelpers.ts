@@ -1,11 +1,10 @@
 import { Context } from 'telegraf';
 import { db } from '../../../db';
-import { BOT_USERNAME } from '../../../config';
-import { buildPaidStartUrl, generateAccessCode } from './accessCodeFormat';
+import { generateAccessCode } from './accessCodeFormat';
 import { CodeRow } from './enrollmentTypes';
 
 export { parseDelayToMs } from './delayUtils';
-export { buildPaidStartUrl, generateAccessCode } from './accessCodeFormat';
+export { generateAccessCode } from './accessCodeFormat';
 
 /**
  * Get command parameter from message text (/start <param>).
@@ -57,18 +56,4 @@ export async function createAccessCodeForPayment(courseId: number, courseSlug: s
     is_used: false,
     slug: courseSlug,
   };
-}
-
-/**
- * WayForPay return URL format (configure in merchant dashboard).
- * Format: https://t.me/botname?start=paid-courseslug
- *
- * Note: This is documentation/reference only — the bot does not verify payment.
- * See docs/bot-structure-audit.md P0 payment trust.
- */
-export function getPaymentRedirectUrl(courseSlug: string): string {
-  if (!BOT_USERNAME) {
-    throw new Error('BOT_USERNAME is not configured');
-  }
-  return buildPaidStartUrl(BOT_USERNAME, courseSlug);
 }

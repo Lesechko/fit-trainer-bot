@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildPaidStartUrl } from './accessCodeFormat';
 import { parseDelayToMs } from './delayUtils';
 
 describe('parseDelayToMs', () => {
@@ -21,14 +20,5 @@ describe('parseDelayToMs', () => {
     assert.equal(parseDelayToMs('20m'), null);
     assert.equal(parseDelayToMs('min20'), null);
     assert.equal(parseDelayToMs('1.5h'), null);
-  });
-});
-
-describe('buildPaidStartUrl', () => {
-  it('builds paid- deep link for WayForPay return URL docs', () => {
-    assert.equal(
-      buildPaidStartUrl('MarGoTraining_bot', 'healthy-joints'),
-      'https://t.me/MarGoTraining_bot?start=paid-healthy-joints'
-    );
   });
 });

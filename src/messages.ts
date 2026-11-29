@@ -277,3 +277,11 @@ export const ENROLL_NOT_APPLIED = (enrollmentId: string, reason: 'unknown_intens
 export const ADMIN_DELIVERY_FAILING = (error: string) =>
   `⚠️ Розсилка уроків з помилкою — уроки й мотивація можуть не надсилатися.\n\n${error}\n\nДеталі — у логах Railway. Наступне нагадування не раніше ніж за годину.`;
 export const ADMIN_DELIVERY_RECOVERED = '✅ Розсилка уроків знову працює.';
+
+// Old WayForPay return link /start paid-<slug> (closed)
+export const PAID_LINK_CLOSED = 'Оплата курсу тепер на сайті. Увійди через Telegram і оплати там — після оплати курс сам з’явиться тут.';
+export const PAID_LINK_CLOSED_NO_URL = 'Оплата курсу тепер на сайті Марго. Якщо ти вже оплатила — напиши @fitness_coach93.';
+export const PAID_LINK_BUTTON = 'Перейти до оплати';
+export const PAID_LINK_ALREADY = '✅ Ти вже на курсі — уроки приходять сюди. Нічого оплачувати не треба.';
+export const ADMIN_PAID_LINK_NOTICE = (slug: string, telegramId: number, alreadyOnCourse: boolean) =>
+  `ℹ️ Хтось прийшов зі старим посиланням paid-${slug} (id ${telegramId}). ${alreadyOnCourse ? 'Вже на курсі — нічого не змінено.' : 'Не зараховано, надіслано посилання на оплату на сайті.'}`;
