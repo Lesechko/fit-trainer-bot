@@ -9,6 +9,10 @@ export type DailyTarget = {
   telegramId: number;
   /** 1-based course day for the local date being delivered. */
   day: number;
+  /** Platform enrollment (null for rows from before the platform link). */
+  enrollmentId?: string | null;
+  /** Queued start: day 1 comes at the lesson time instead of the «Почати» button. */
+  day1Auto?: boolean;
 };
 
 export type DeliveryResult = 'sent' | 'blocked' | 'failed' | 'skipped';

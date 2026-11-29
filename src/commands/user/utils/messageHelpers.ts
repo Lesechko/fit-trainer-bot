@@ -11,6 +11,7 @@ import type {
   ScheduledMessageStore,
 } from '../../../scheduler/scheduledMessages';
 import { nextFunnelStep, planFollowUps } from './followUpPlan';
+import { sendScheduledWelcome } from '../../../platform/lessons';
 
 /**
  * Find response message by callback_data
@@ -194,6 +195,13 @@ export function createScheduledMessageHandler(
   store: ScheduledMessageStore = pgScheduledMessageStore
 ): (message: ScheduledMessage) => Promise<HandleResult> {
   return async (scheduled) => {
+    if (scheduled.kind === 'welcome') {
+      return sendScheduledWelcome(bot, {
+        telegramId: scheduled.telegramId,
+        courseSlug: scheduled.courseSlug,
+        enrollmentId: scheduled.messageId,
+      });
+    }
     const course = COURSES.find((c) => c.slug === scheduled.courseSlug);
     const instagramMessages = course?.instagramFunnel?.instagramMessages;
     const message = instagramMessages

@@ -5,15 +5,18 @@ import { runMigrations } from './db/migrations';
 import { whitelistGuard } from './middleware';
 import { registerCommands } from './commands';
 import { startScheduler, type SchedulerHandle } from './scheduler';
+import { startPlatformSync, type SyncHandle } from './platform/sync';
 import { handleBotError } from './botErrors';
 import { logError, logInfo } from './logging';
 
 let bot: Telegraf<Context> | null = null;
 let scheduler: SchedulerHandle | null = null;
+let platformSync: SyncHandle | null = null;
 
 function shutdown(signal: string, exitCode: number): void {
   logInfo('process', `shutting down (${signal})`);
   scheduler?.stop();
+  platformSync?.stop();
   try {
     bot?.stop(signal);
   } catch (error) {
@@ -59,6 +62,7 @@ async function startBot(): Promise<void> {
     bot.use(whitelistGuard);
     registerCommands(bot);
 
+    platformSync = await startPlatformSync(bot);
     scheduler = await startScheduler(bot);
 
     // launch() resolves only when polling stops; it rejects on 401 / 409

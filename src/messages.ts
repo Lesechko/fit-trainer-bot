@@ -108,6 +108,7 @@ export const ADMIN_COMMANDS_HELP = `🛠️ Команди адміна:
 
 *Інше:*
 /senddaily — дослати сьогоднішнє відео тим, кому його ще не надіслано (повторно не шле)
+/importplatform [confirm] — перенести курс і учасниць на платформу (без confirm — пробний запуск)
 /helpadmin — показати цю довідку`;
 
 // Access codes
@@ -263,3 +264,11 @@ export const SENDDAY_NOT_DELIVERED = (telegramId: number, reason: 'blocked' | 'f
 /** Prefix for a lesson missed after 22:00 and sent the next morning. */
 export const LATE_LESSON_LABEL = '⏪ Вчорашній урок';
 export const withLateLabel = (text: string) => `${LATE_LESSON_LABEL}\n\n${text}`;
+
+// Platform intensives
+export const INTENSIVE_QUEUED = (title: string) => `📌 Інтенсив «${title}» стартує після завершення поточного. Я напишу тобі в день старту.`;
+export const PLATFORM_MANAGED = '🛠 Курси й відео тепер редагуються в адмінці платформи («Інтенсиви»).';
+export const MEDIA_SAVED = '✅ Відео збережено в медіабібліотеку платформи. Його можна вибрати в редакторі уроків.';
+export const MEDIA_SAVE_FAILED = '⚠️ Не вдалося зберегти відео на платформі. Спробуй ще раз пізніше.';
+export const ENROLL_NOT_APPLIED = (enrollmentId: string, reason: 'unknown_intensive' | 'already_active') =>
+  `⚠️ Зарахування ${enrollmentId} не застосовано: ${reason === 'already_active' ? 'цей інтенсив у людини вже йде — прогрес не чіпали' : 'бот не знає цього інтенсиву'}. Перевір в адмінці платформи («Учасниці»).`;

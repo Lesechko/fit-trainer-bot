@@ -2,6 +2,7 @@ import { Context } from 'telegraf';
 import { SITE_VISITOR_COURSE_NOT_FOUND } from '../../../messages';
 import { COURSES } from '../../../config';
 import { ensureUserExists } from './userUtils';
+import { buyUrlFor } from '../../../platform/buyLink';
 import { logWarn } from '../../../logging';
 
 /**
@@ -18,7 +19,8 @@ export async function handleSiteUser(ctx: Context, courseSlug: string): Promise<
     return;
   }
 
-  const { greeting, paymentUrl, paymentButtonText } = courseConfig.siteVisitor;
+  const { greeting, paymentButtonText } = courseConfig.siteVisitor;
+  const paymentUrl = buyUrlFor(courseSlug, courseConfig.siteVisitor.paymentUrl);
 
   // Check if payment URL is configured
   if (!paymentUrl) {

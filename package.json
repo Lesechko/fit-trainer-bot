@@ -11,7 +11,8 @@
     "lint": "eslint src --ext .ts",
     "lint:fix": "eslint src --ext .ts --fix",
     "test": "npm run build && node --test \"dist/**/*.test.js\"",
-    "audit:predeploy": "npm run build && node dist/scripts/predeployAudit.js"
+    "audit:predeploy": "npm run build && node dist/scripts/predeployAudit.js",
+    "export:catalog": "tsc && node dist/scripts/exportCatalog.js"
   },
   "keywords": [],
   "author": "",
