@@ -216,8 +216,20 @@ export async function restoreEnrollment(bot: Telegraf<Context>, enrollmentId: st
  * After any /start: enrollments that were waiting for this person to open the
  * bot are applied now. Reports `bot_started` once per person.
  */
-export async function onStartForPlatform(bot: Telegraf<Context>, ctx: Context): Promise<void> {
-  if (!ctx.from) return;
+export async function hasPendingPlatformEnrollment(telegramId: number): Promise<boolean> {
+  try {
+    const res = await db.query("SELECT 1 FROM platform_enrollments WHERE telegram_id = $1 AND status = 'pending' LIMIT 1", [telegramId]);
+    return (res.rowCount ?? 0) > 0;
+  } catch (error) {
+    logError('platform:start', error);
+    return false;
+  }
+}
+
+/** Returns how many waiting enrollments were applied now. */
+export async function onStartForPlatform(bot: Telegraf<Context>, ctx: Context): Promise<number> {
+  if (!ctx.from) return 0;
+  let applied = 0;
   try {
     const pending = await db.query<{ enrollment_id: string }>(
       "SELECT enrollment_id FROM platform_enrollments WHERE telegram_id = $1 AND status = 'pending' ORDER BY created_at",
@@ -227,6 +239,7 @@ export async function onStartForPlatform(bot: Telegraf<Context>, ctx: Context): 
       await ensureUserExists(ctx, 'paid');
       for (const row of pending.rows) {
         const result = await applyEnrollment(bot, row.enrollment_id);
+        if (result === 'applied') applied += 1;
         if (typeof result === 'object' && ADMIN_ID) {
           // Found only now (the command was acked while waiting): tell the bot admin.
           await safeSend(ADMIN_ID, 'platform:enroll-conflict', () =>
@@ -245,4 +258,5 @@ export async function onStartForPlatform(bot: Telegraf<Context>, ctx: Context): 
   } catch (error) {
     logError('platform:start', error);
   }
+  return applied;
 }
