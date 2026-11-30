@@ -18,16 +18,26 @@ import { handleSiteUser } from './utils/siteVisitor';
 import { handlePaymentCompletion } from './utils/paymentCompletion';
 import { handleInstagramFunnel } from './utils/instagramFunnel';
 import { isPlatformSyncEnabled } from '../../platform/config';
-import { onStartForPlatform } from '../../platform/enrollments';
+import { hasPendingPlatformEnrollment, onStartForPlatform } from '../../platform/enrollments';
+import { holdsGenericStartReply, sendHeldReplyAfter } from '../../platform/startReply';
 import { logError } from '../../logging';
 
 export function startCommandCallback(bot: Telegraf<Context>) {
   const route = routeStart(bot);
   return async (ctx: Context) => {
-    await route(ctx);
-    // Paid on the platform before opening the bot: enroll now.
-    if (isPlatformSyncEnabled()) {
-      await onStartForPlatform(bot, ctx);
+    if (!isPlatformSyncEnabled() || !ctx.from) {
+      await route(ctx);
+      return;
+    }
+    // Paid on the platform before opening the bot: the course welcome is the answer.
+    const kind = resolveStartRoute(getCommandParam(ctx)).kind;
+    const held = holdsGenericStartReply(kind, await hasPendingPlatformEnrollment(ctx.from.id));
+    if (!held) {
+      await route(ctx);
+    }
+    const applied = await onStartForPlatform(bot, ctx);
+    if (sendHeldReplyAfter(held, applied)) {
+      await route(ctx);
     }
   };
 }
