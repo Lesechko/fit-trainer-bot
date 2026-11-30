@@ -8,7 +8,7 @@ export function isLegacyPaidEnrollOn(env: Record<string, string | undefined> = p
 }
 
 /**
- * The intensive page on the platform: from the cached platform catalog when
+ * The course page on the platform (buyers see intensives as «курси»): from the cached platform catalog when
  * the bot has it (it knows the public site address), otherwise next to the
  * platform API (PLATFORM_API_URL). Null when neither is known.
  */
@@ -20,7 +20,7 @@ export function intensivePageUrl(input: {
   if (input.catalogPageUrl) return input.catalogPageUrl;
   const base = input.platformApiUrl?.trim().replace(/\/+$/, '');
   if (!base || !/^https:\/\//.test(base)) return null;
-  return `${base}/intensives/${encodeURIComponent(input.slug)}`;
+  return `${base}/courses/${encodeURIComponent(input.slug)}`;
 }
 
 export type PaidStartDecision =

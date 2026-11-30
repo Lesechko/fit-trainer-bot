@@ -75,7 +75,7 @@ export async function blockButtonCallback(bot: Telegraf<Context>, ctx: Context):
     [ctx.from.id, found.intensive.slug]
   );
   if ((enrolled.rowCount ?? 0) === 0) {
-    await ctx.answerCbQuery('⚠️ Ви не зареєстровані на цей інтенсив');
+    await ctx.answerCbQuery('⚠️ Ви не зареєстровані на цей курс');
     return;
   }
   if (decoded.path[decoded.path.length - 1]?.startsWith('c')) {
