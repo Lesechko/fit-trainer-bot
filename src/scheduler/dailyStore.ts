@@ -11,8 +11,13 @@ type TargetRow = {
   day1_auto: boolean | null;
 };
 
-/** Course day for $localDate: start_date is day 1 (same rule as before, in the course time zone). */
-const DAY_EXPR = '($2::date - uc.start_date::date + 1)';
+/**
+ * Course day for $localDate: start_date is day 1 (in the course time zone).
+ * Only well-formed dates are cast: one broken row must not fail the query
+ * (and the delivery) for everyone — it just gets no day (NULL) and is skipped.
+ */
+export const VALID_START_DATE = "(CASE WHEN uc.start_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN uc.start_date::date END)";
+const DAY_EXPR = `($2::date - ${VALID_START_DATE} + 1)`;
 
 export const pgDailyStore: DailyStore = {
   async listTargets({ courseId, kind, localDate, maxDay, maxAttempts }) {
