@@ -8,10 +8,3 @@ export function generateAccessCode(): string {
     Math.random().toString(36).slice(2, 6)
   );
 }
-
-/**
- * WayForPay / docs helper: paid deep-link URL for a course slug.
- */
-export function buildPaidStartUrl(botUsername: string, courseSlug: string): string {
-  return `https://t.me/${botUsername}?start=paid-${courseSlug}`;
-}

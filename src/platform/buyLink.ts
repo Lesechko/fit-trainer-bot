@@ -1,15 +1,25 @@
 import { findCatalogIntensive } from './catalogStore';
 import { platformConfig } from './config';
+import { intensivePageUrl, isLegacyPaidEnrollOn, resolveBuyUrl } from './paidLink';
+
+/** The intensive page on the platform for this slug (null when the bot cannot know it). */
+export function platformPageUrlFor(slug: string): string | null {
+  return intensivePageUrl({
+    slug,
+    catalogPageUrl: findCatalogIntensive(slug)?.pageUrl,
+    platformApiUrl: process.env.PLATFORM_API_URL,
+  });
+}
 
 /**
- * «Купити» / payment button: the intensive page on the platform when the bot
- * works from the platform catalog (the link only opens the page; login and
- * payment happen there). Otherwise the old PAYMENT_URL.
+ * «Купити» / payment button. With paid- closed (default): the platform page
+ * (the link only opens it; login and payment happen there). See resolveBuyUrl.
  */
 export function buyUrlFor(slug: string, legacyPaymentUrl: string | undefined): string | undefined {
-  if (platformConfig.catalogEnabled) {
-    const page = findCatalogIntensive(slug)?.pageUrl;
-    if (page) return page;
-  }
-  return legacyPaymentUrl || undefined;
+  return resolveBuyUrl({
+    legacyOn: isLegacyPaidEnrollOn(),
+    catalogEnabled: platformConfig.catalogEnabled,
+    pageUrl: platformPageUrlFor(slug),
+    legacyPaymentUrl,
+  });
 }

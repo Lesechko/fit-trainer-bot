@@ -6,22 +6,27 @@ import { ensureUserExists } from './userUtils';
 import { handleExistingEnrollment, enrollUserInCourse } from './enrollmentUtils';
 import { sendEnrollmentConfirmation } from './enrollmentNotifications';
 import { getCourseFromDb, createAccessCodeForPayment } from './enrollmentHelpers';
+import { isLegacyPaidEnrollOn } from '../../../platform/paidLink';
+import { handleClosedPaidStart } from '../../../platform/paidStart';
 import { logError } from '../../../logging';
 
 /**
- * Handle users who return from payment service (via https://t.me/botname?start=paid-courseslug)
- * Note: For the free Instagram funnel use ?start=instagram-{slug}, not paid-{slug}.
- * paid-{slug} is intended for the WayForPay redirect after payment.
+ * `/start paid-<slug>` — the old WayForPay return link.
  *
- * TODO(P0 payment trust): This path enrolls without verifying WayForPay payment.
- * Do not "fix" with a secret in the start payload. Proper fix = merchant webhook
- * (serviceUrl) + enroll after signed confirmation. See docs/bot-structure-audit.md.
+ * Closed by default: payment and enrollment happen on the platform (verified
+ * serviceUrl callback), so this link never enrolls; see handleClosedPaidStart.
+ * LEGACY_PAID_ENROLL=true restores the old behaviour below (rollback only):
+ * it enrolls WITHOUT any payment check.
  */
 export async function handlePaymentCompletion(
   bot: Telegraf<Context>,
   ctx: Context,
   courseSlug: string
 ): Promise<void> {
+  if (!isLegacyPaidEnrollOn()) {
+    await handleClosedPaidStart(bot, ctx, courseSlug);
+    return;
+  }
   try {
     // Ensure user exists with entry_source='paid'
     const userId = await ensureUserExists(ctx, 'paid');
