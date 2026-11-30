@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { decidePaidStart, intensivePageUrl, isLegacyPaidEnrollOn, resolveBuyUrl } from './paidLink';
 
-const page = 'https://margo.test/intensives/healthy-joints';
+const page = 'https://margo.test/courses/healthy-joints';
 
 describe('LEGACY_PAID_ENROLL', () => {
   it('is off unless explicitly true (paid- no longer enrolls by default)', () => {
@@ -31,7 +31,7 @@ describe('intensive page link', () => {
     assert.equal(intensivePageUrl({ slug: 'healthy-joints', catalogPageUrl: page, platformApiUrl: 'https://api.test' }), page);
     assert.equal(
       intensivePageUrl({ slug: 'healthy-joints', catalogPageUrl: null, platformApiUrl: 'https://margo-fit-platform.vercel.app/' }),
-      'https://margo-fit-platform.vercel.app/intensives/healthy-joints'
+      'https://margo-fit-platform.vercel.app/courses/healthy-joints'
     );
     assert.equal(intensivePageUrl({ slug: 'x', catalogPageUrl: null, platformApiUrl: 'http://insecure.test' }), null);
     assert.equal(intensivePageUrl({ slug: 'x', catalogPageUrl: null, platformApiUrl: undefined }), null);
