@@ -272,3 +272,8 @@ export const MEDIA_SAVED = '✅ Відео збережено в медіабі�
 export const MEDIA_SAVE_FAILED = '⚠️ Не вдалося зберегти відео на платформі. Спробуй ще раз пізніше.';
 export const ENROLL_NOT_APPLIED = (enrollmentId: string, reason: 'unknown_intensive' | 'already_active') =>
   `⚠️ Зарахування ${enrollmentId} не застосовано: ${reason === 'already_active' ? 'цей інтенсив у людини вже йде — прогрес не чіпали' : 'бот не знає цього інтенсиву'}. Перевір в адмінці платформи («Учасниці»).`;
+
+// Scheduler health (bot admin)
+export const ADMIN_DELIVERY_FAILING = (error: string) =>
+  `⚠️ Розсилка уроків з помилкою — уроки й мотивація можуть не надсилатися.\n\n${error}\n\nДеталі — у логах Railway. Наступне нагадування не раніше ніж за годину.`;
+export const ADMIN_DELIVERY_RECOVERED = '✅ Розсилка уроків знову працює.';

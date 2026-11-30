@@ -13,6 +13,10 @@ import { processDueMessages } from './scheduledMessages';
 import { pgScheduledMessageStore } from './scheduledMessageStore';
 import { readSchedulerEnv } from './settings';
 import { planDailySlots, type PlannedSlot } from './slots';
+import { decideHealthAlert, getDeliveryHealth, recordTick } from './health';
+import { ADMIN_ID } from '../config';
+import { safeSend } from '../delivery/safeSend';
+import { ADMIN_DELIVERY_FAILING, ADMIN_DELIVERY_RECOVERED } from '../messages';
 import { findCatalogIntensive } from '../platform/catalogStore';
 import { platformConfig } from '../platform/config';
 import { catalogToScheduleConfig, reportLessonDelivered } from '../platform/lessons';
@@ -118,6 +122,26 @@ export async function sendTodaysLessonsNow(bot: Telegraf<Context>): Promise<Dail
 
 export type SchedulerHandle = { stop: () => void };
 
+let lastAlertAt: Date | null = null;
+let alertedFailing = false;
+
+/** Bot admin: «розсилка з помилкою» at most hourly, then one «знову працює». Never throws. */
+async function alertOnHealth(bot: Telegraf<Context>): Promise<void> {
+  const health = getDeliveryHealth();
+  const now = new Date();
+  const alert = decideHealthAlert({ state: health.state, lastAlertAt, alertedFailing, now });
+  if (!alert || !ADMIN_ID) return;
+  const text = alert === 'failing' ? ADMIN_DELIVERY_FAILING(health.error ?? 'невідома помилка') : ADMIN_DELIVERY_RECOVERED;
+  await safeSend(ADMIN_ID, 'scheduler:health-alert', () => bot.telegram.sendMessage(ADMIN_ID!, text));
+  if (alert === 'failing') {
+    lastAlertAt = now;
+    alertedFailing = true;
+  } else {
+    alertedFailing = false;
+    lastAlertAt = null;
+  }
+}
+
 /**
  * Every 30 s: daily slots (see planDailySlots: until 22:00, yesterday's
  * missed lesson at 09:00) and due delayed messages. One tick at a time.
@@ -153,6 +177,7 @@ export async function startScheduler(bot: Telegraf<Context>): Promise<SchedulerH
       return;
     }
     running = true;
+    const errors: unknown[] = [];
     try {
       const now = localClock(schedulerNow(), TIMEZONE);
 
@@ -182,6 +207,7 @@ export async function startScheduler(bot: Telegraf<Context>): Promise<SchedulerH
             }
           } catch (error) {
             logError(`scheduler:${label}`, error);
+            errors.push(error);
           }
         }
       }
@@ -197,7 +223,10 @@ export async function startScheduler(bot: Telegraf<Context>): Promise<SchedulerH
       }
     } catch (error) {
       logError('scheduler:tick', error);
+      errors.push(error);
     } finally {
+      recordTick(errors, new Date());
+      await alertOnHealth(bot);
       running = false;
     }
   }
