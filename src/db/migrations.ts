@@ -173,6 +173,35 @@ const migrations: Migration[] = [
       );
     },
   },
+  {
+    // 29.11: pg returned platform_enrollments.starts_on as a Date and String()
+    // wrote "Sun Nov 29" into user_courses.start_date. Same rule as
+    // platform/dates.ts repairStartDate. Only touches rows that are not YYYY-MM-DD.
+    name: 'repair_invalid_start_dates',
+    up: async () => {
+      await db.query(`
+        UPDATE user_courses uc
+           SET start_date = to_char(
+                 CASE
+                   WHEN pe.notice = 'welcome_scheduled' AND pe.starts_on IS NOT NULL THEN pe.starts_on
+                   ELSE GREATEST(
+                     COALESCE(pe.starts_on, (pe.updated_at AT TIME ZONE 'Europe/Kyiv')::date),
+                     (pe.updated_at AT TIME ZONE 'Europe/Kyiv')::date
+                   )
+                 END,
+                 'YYYY-MM-DD')
+          FROM platform_enrollments pe
+         WHERE pe.enrollment_id = uc.enrollment_id
+           AND uc.start_date !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+      `);
+      // Anything else still broken: the day the row was created (stored in server UTC).
+      await db.query(`
+        UPDATE user_courses
+           SET start_date = to_char((created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Kyiv')::date, 'YYYY-MM-DD')
+         WHERE start_date !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+      `);
+    },
+  },
   // Add future migrations here
 ];
 

@@ -11,6 +11,7 @@ import { findCatalogIntensive } from './catalogStore';
 import { platformConfig } from './config';
 import { enqueuePlatformEvent } from './outbox';
 import { zonedTimeToUtc } from './zonedTime';
+import { isIsoDate, toIsoDate } from './dates';
 import { decideApply, mergeEnrollStatus, resolveStartDate, type StoredEnrollmentStatus } from './applyRules';
 import { catalogMaxDay } from './catalogTypes';
 import { lessonMaxDay } from '../scheduler/lessonPlan';
@@ -101,7 +102,11 @@ export async function receiveEnrollCommand(bot: Telegraf<Context>, cmd: EnrollCo
 }
 
 export async function applyEnrollment(bot: Telegraf<Context>, enrollmentId: string): Promise<ApplyResult> {
-  const res = await db.query<PendingRow>('SELECT * FROM platform_enrollments WHERE enrollment_id = $1', [enrollmentId]);
+  // starts_on as text: pg returns DATE as a Date object (see platform/dates.ts).
+  const res = await db.query<PendingRow>(
+    "SELECT enrollment_id, telegram_id, intensive_slug, to_char(starts_on, 'YYYY-MM-DD') AS starts_on, notice, status FROM platform_enrollments WHERE enrollment_id = $1",
+    [enrollmentId]
+  );
   const row = res.rows[0];
   if (!row || row.status !== 'pending') return 'waiting';
 
@@ -114,9 +119,14 @@ export async function applyEnrollment(bot: Telegraf<Context>, enrollmentId: stri
   const scheduled = row.notice === 'welcome_scheduled';
   const startsOn = resolveStartDate({
     notice: row.notice,
-    startsOn: row.starts_on ? String(row.starts_on).slice(0, 10) : null,
+    startsOn: toIsoDate(row.starts_on),
     today,
   });
+  if (!isIsoDate(startsOn)) {
+    // Never write a non-date into user_courses.start_date: the scheduler casts it for everyone.
+    logError('platform:enroll', { name: 'Error', message: 'start date is not YYYY-MM-DD, not applied' });
+    return 'waiting';
+  }
 
   // Replace-or-insert in one transaction: a crash never leaves the person without a row.
   const client = await db.connect();
