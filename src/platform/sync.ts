@@ -6,6 +6,7 @@ import { platformRequest } from './client';
 import { pullCommands } from './commands';
 import { isPlatformSyncEnabled, platformConfig } from './config';
 import { flushPlatformEvents } from './outbox';
+import { getDeliveryHealth, heartbeatHealth, type DeliveryHealth } from '../scheduler/health';
 
 const TICK_MS = 30_000;
 const CATALOG_EVERY_TICKS = 10; // 5 min
@@ -30,6 +31,7 @@ export async function startPlatformSync(bot: Telegraf<Context>): Promise<SyncHan
   logInfo('platform', `sync on, catalog ${platformConfig.catalogEnabled ? 'from platform' : 'from code'}${paused ? ', commands held (DELIVERY_PAUSED)' : ''}`);
 
   let tickNo = 0;
+  let lastReportedState: DeliveryHealth['state'] | null = null;
   let running = false;
   const tick = async () => {
     if (running) return;
@@ -38,9 +40,16 @@ export async function startPlatformSync(bot: Telegraf<Context>): Promise<SyncHan
       if (tickNo % CATALOG_EVERY_TICKS === 0) await refreshCatalog();
       if (!paused) await pullCommands(bot);
       await flushPlatformEvents();
-      if (tickNo % HEARTBEAT_EVERY_TICKS === 0) {
-        const hb = await platformRequest('POST', '/heartbeat', { botVersion: BOT_VERSION, contentVersion: getCachedCatalog()?.version ?? null });
+      // Hourly, and at once when delivery health changes (so the admin page shows «з помилкою»).
+      const health = getDeliveryHealth();
+      if (tickNo % HEARTBEAT_EVERY_TICKS === 0 || health.state !== lastReportedState) {
+        const hb = await platformRequest('POST', '/heartbeat', {
+          botVersion: BOT_VERSION,
+          contentVersion: getCachedCatalog()?.version ?? null,
+          ...heartbeatHealth(health),
+        });
         if (!hb.ok) logWarn('platform:heartbeat', hb.error);
+        else lastReportedState = health.state;
       }
     } catch (error) {
       logError('platform:sync', error);
