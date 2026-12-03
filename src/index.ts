@@ -6,17 +6,20 @@ import { whitelistGuard } from './middleware';
 import { registerCommands } from './commands';
 import { startScheduler, type SchedulerHandle } from './scheduler';
 import { startPlatformSync, type SyncHandle } from './platform/sync';
+import { startMemberReminders, type MemberRemindersHandle } from './platform/memberReminders';
 import { handleBotError } from './botErrors';
 import { logError, logInfo } from './logging';
 
 let bot: Telegraf<Context> | null = null;
 let scheduler: SchedulerHandle | null = null;
 let platformSync: SyncHandle | null = null;
+let memberReminders: MemberRemindersHandle | null = null;
 
 function shutdown(signal: string, exitCode: number): void {
   logInfo('process', `shutting down (${signal})`);
   scheduler?.stop();
   platformSync?.stop();
+  memberReminders?.stop();
   try {
     bot?.stop(signal);
   } catch (error) {
@@ -64,6 +67,7 @@ async function startBot(): Promise<void> {
 
     platformSync = await startPlatformSync(bot);
     scheduler = await startScheduler(bot);
+    memberReminders = startMemberReminders();
 
     // launch() resolves only when polling stops; it rejects on 401 / 409
     // (another process polls this token). Then exit and let Railway restart.
