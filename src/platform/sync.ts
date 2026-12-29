@@ -1,4 +1,5 @@
 import { Context, Telegraf } from 'telegraf';
+import { recordLoopTick, registerLoop } from '../healthcheck';
 import { logError, logInfo, logWarn } from '../logging';
 import { readSchedulerEnv } from '../scheduler/settings';
 import { getCachedCatalog, loadCatalogFromDb, refreshCatalog } from './catalogStore';
@@ -56,8 +57,10 @@ export async function startPlatformSync(bot: Telegraf<Context>): Promise<SyncHan
     } finally {
       tickNo += 1;
       running = false;
+      recordLoopTick('platform-sync');
     }
   };
+  registerLoop('platform-sync');
   const timer = setInterval(() => void tick(), TICK_MS);
   void tick();
   return { stop: () => clearInterval(timer) };

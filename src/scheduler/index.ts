@@ -14,6 +14,7 @@ import { pgScheduledMessageStore } from './scheduledMessageStore';
 import { readSchedulerEnv } from './settings';
 import { planDailySlots, type PlannedSlot } from './slots';
 import { decideHealthAlert, getDeliveryHealth, recordTick } from './health';
+import { recordLoopTick, registerLoop } from '../healthcheck';
 import { ADMIN_ID } from '../config';
 import { safeSend } from '../delivery/safeSend';
 import { ADMIN_DELIVERY_FAILING, ADMIN_DELIVERY_RECOVERED } from '../messages';
@@ -228,9 +229,11 @@ export async function startScheduler(bot: Telegraf<Context>): Promise<SchedulerH
       recordTick(errors, new Date());
       await alertOnHealth(bot);
       running = false;
+      recordLoopTick('scheduler');
     }
   }
 
+  registerLoop('scheduler');
   const timer = setInterval(() => {
     void tick();
   }, TICK_MS);
