@@ -1,12 +1,13 @@
 import { Telegraf, Context } from 'telegraf';
 import { BOT_TOKEN } from './config';
-import { initializeSchema, migrateTelegramIdToBigint } from './db';
+import { db, initializeSchema, migrateTelegramIdToBigint } from './db';
 import { runMigrations } from './db/migrations';
 import { whitelistGuard } from './middleware';
 import { registerCommands } from './commands';
 import { startScheduler, type SchedulerHandle } from './scheduler';
 import { startPlatformSync, type SyncHandle } from './platform/sync';
 import { startMemberReminders, type MemberRemindersHandle } from './platform/memberReminders';
+import { startHealthcheck, type HealthcheckHandle } from './healthcheck';
 import { handleBotError } from './botErrors';
 import { logError, logInfo } from './logging';
 
@@ -14,12 +15,14 @@ let bot: Telegraf<Context> | null = null;
 let scheduler: SchedulerHandle | null = null;
 let platformSync: SyncHandle | null = null;
 let memberReminders: MemberRemindersHandle | null = null;
+let healthcheck: HealthcheckHandle | null = null;
 
 function shutdown(signal: string, exitCode: number): void {
   logInfo('process', `shutting down (${signal})`);
   scheduler?.stop();
   platformSync?.stop();
   memberReminders?.stop();
+  healthcheck?.stop();
   try {
     bot?.stop(signal);
   } catch (error) {
@@ -68,6 +71,7 @@ async function startBot(): Promise<void> {
     platformSync = await startPlatformSync(bot);
     scheduler = await startScheduler(bot);
     memberReminders = startMemberReminders();
+    healthcheck = startHealthcheck(() => db.query('SELECT 1'));
 
     // launch() resolves only when polling stops; it rejects on 401 / 409
     // (another process polls this token). Then exit and let Railway restart.

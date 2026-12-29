@@ -311,6 +311,17 @@ export const myCourse: CourseStaticConfig = {
 /genaccess 7
 ```
 
+## Monitoring
+
+`HEALTHCHECK_BOT_URL` (optional) is the ping URL of a [Healthchecks.io](https://healthchecks.io) check. The bot pings it a minute after the start and then every 5 minutes, but only when:
+
+- the database answers `SELECT 1` within 5 s;
+- the scheduler loop (lessons, delayed messages) and, when the platform link is on, the platform sync loop have finished a tick within the last 10 minutes.
+
+Otherwise nothing is sent, the reason is logged (`[healthcheck] no ping: …`, `[healthcheck:database] …`), and Healthchecks raises the alarm. A failed ping never affects the bot. Without the variable the check is off.
+
+Settings of the check: period 5 minutes, grace 10 minutes. Set the variable only on the production service: a test bot with the same URL would hide that production is down.
+
 ## Project Structure
 
 ```
@@ -318,6 +329,7 @@ src/
 ├── index.ts                 # Boot: DB → bot.catch → scheduler → Telegraf long polling
 ├── botErrors.ts             # bot.catch: log update type/id only, answer the button
 ├── logging.ts               # logError/logWarn without personal data
+├── healthcheck.ts           # Healthchecks.io ping while the bot is really alive
 ├── config.ts                # Env + COURSES registry
 ├── messages.ts              # Shared UA copy
 ├── middleware.ts            # Pass-through guard (admin cmds use adminGuard)
