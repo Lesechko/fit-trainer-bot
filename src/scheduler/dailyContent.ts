@@ -16,6 +16,7 @@ import {
 } from '../messages';
 import type { DailyTarget, DeliveryResult } from './dailyDelivery';
 import { planLesson } from './lessonPlan';
+import { pgLessonProgress } from './lessonProgress';
 import { catalogMotivation, planCatalogLesson, type CatalogIntensive } from '../platform/catalogTypes';
 import { sendCatalogLesson } from '../platform/lessons';
 
@@ -43,7 +44,10 @@ export async function deliverLesson(
     if (planCatalogLesson(course.catalog, target.day, target.day1Auto === true) === 'skip') {
       return 'skipped';
     }
-    const outcome = await sendCatalogLesson(bot, target.telegramId, course.catalog, target.day, { late: options.late });
+    const outcome = await sendCatalogLesson(bot, target.telegramId, course.catalog, target.day, {
+      late: options.late,
+      progress: pgLessonProgress(target.userCourseId, target.day),
+    });
     return outcomeToResult(outcome);
   }
 

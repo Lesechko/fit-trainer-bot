@@ -1,15 +1,34 @@
 import { Context, Telegraf } from 'telegraf';
 import { db } from '../db';
-import type { SendOutcome } from '../delivery/safeSend';
-import { safeSend } from '../delivery/safeSend';
+import { defaultSafeSendDeps, safeSend, type SafeSendDeps } from '../delivery/safeSend';
 import { logError } from '../logging';
 import { decodeBlockCallback, resolveBlockPath } from './blockPath';
-import { sendCatalogBlocks } from './blockSender';
+import { PROBLEM_REFUSED_PART, PROBLEM_UNKNOWN_BLOCK } from '../messages';
+import { sendCatalogBlocks, type BlockProblem, type BlocksOutcome } from './blockSender';
 import { findCatalogIntensive, findCatalogLesson } from './catalogStore';
-import { catalogMaxDay, lessonsForDay, type CatalogIntensive } from './catalogTypes';
+import { catalogMaxDay, lessonsForDay, type CatalogIntensive, type CatalogLesson } from './catalogTypes';
 
 export { catalogToScheduleConfig } from './scheduleConfig';
 import { enqueuePlatformEvent } from './outbox';
+import { recordProblem } from './problems';
+
+/** How far a day's lesson got, so that a retry goes on instead of starting over. */
+export type LessonProgress = {
+  /** Parts already dealt with, counted through all lessons of the day. */
+  load: () => Promise<number>;
+  save: (parts: number) => Promise<void>;
+  /** Telegram refused everything: no more attempts. */
+  giveUp: () => Promise<void>;
+};
+
+const reportBlockProblem = (intensive: CatalogIntensive, lesson: CatalogLesson) => async (problem: BlockProblem) =>
+  recordProblem(
+    // With the version: after an edit a problem is news again.
+    `lesson:${lesson.id}:v${intensive.contentVersion}:${problem.part}:${problem.kind}`,
+    problem.kind === 'refused'
+      ? PROBLEM_REFUSED_PART(intensive.slug, lesson.day, problem.part, problem.answer)
+      : PROBLEM_UNKNOWN_BLOCK(intensive.slug, lesson.day, problem.part)
+  );
 
 /** All lessons of a day, in order. */
 export async function sendCatalogLesson(
@@ -17,14 +36,38 @@ export async function sendCatalogLesson(
   telegramId: number,
   intensive: CatalogIntensive,
   day: number,
-  options: { late?: boolean } = {}
-): Promise<SendOutcome> {
-  let last: SendOutcome = { ok: false, reason: 'failed' };
+  options: { late?: boolean; progress?: LessonProgress } = {},
+  deps: SafeSendDeps = defaultSafeSendDeps
+): Promise<BlocksOutcome> {
+  const { late, progress } = options;
+  const done = progress ? await progress.load() : 0;
+  let sentAny = done > 0;
+  let refusedAny = false;
+  let before = 0;
   for (const lesson of lessonsForDay(intensive, day)) {
-    last = await sendCatalogBlocks(bot.telegram, telegramId, lesson.id, lesson.blocks, { late: options.late });
-    if (!last.ok) return last;
+    const offset = before;
+    before += lesson.blocks.length;
+    if (lesson.blocks.length > 0 && before <= done) continue;
+    const outcome = await sendCatalogBlocks(
+      bot.telegram,
+      telegramId,
+      lesson.id,
+      lesson.blocks,
+      {
+        late,
+        startAt: Math.max(0, done - offset),
+        onProgress: async (parts) => progress?.save(offset + parts),
+        onProblem: reportBlockProblem(intensive, lesson),
+      },
+      deps
+    );
+    if (outcome.ok) sentAny = true;
+    else if (!outcome.unsent) return outcome;
+    else if (outcome.unsent === 'refused') refusedAny = true;
   }
-  return last;
+  if (sentAny) return { ok: true };
+  if (refusedAny) await progress?.giveUp();
+  return { ok: false, reason: 'failed', unsent: refusedAny ? 'refused' : 'empty' };
 }
 
 /** Progress for the platform; `completed` after the last day. */
@@ -82,6 +125,9 @@ export async function blockButtonCallback(bot: Telegraf<Context>, ctx: Context):
     // A choice is made once: remove the options.
     await ctx.editMessageReplyMarkup({ inline_keyboard: [] }).catch((error: unknown) => logError('platform:choice:edit', error));
   }
-  await sendCatalogBlocks(bot.telegram, ctx.from.id, found.lesson.id, blocks, { basePath: decoded.path });
+  await sendCatalogBlocks(bot.telegram, ctx.from.id, found.lesson.id, blocks, {
+    basePath: decoded.path,
+    onProblem: reportBlockProblem(found.intensive, found.lesson),
+  });
   await ctx.answerCbQuery('✅');
 }

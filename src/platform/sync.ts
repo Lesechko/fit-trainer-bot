@@ -7,6 +7,7 @@ import { platformRequest } from './client';
 import { pullCommands } from './commands';
 import { isPlatformSyncEnabled, platformConfig } from './config';
 import { flushPlatformEvents } from './outbox';
+import { notifyProblems } from './problems';
 import { getDeliveryHealth, heartbeatHealth, type DeliveryHealth } from '../scheduler/health';
 
 const TICK_MS = 30_000;
@@ -41,6 +42,7 @@ export async function startPlatformSync(bot: Telegraf<Context>): Promise<SyncHan
       if (tickNo % CATALOG_EVERY_TICKS === 0) await refreshCatalog();
       if (!paused) await pullCommands(bot);
       await flushPlatformEvents();
+      await notifyProblems(bot).catch((error) => logError('platform:problem-notice', error));
       // Hourly, and at once when delivery health changes (so the admin page shows «з помилкою»).
       const health = getDeliveryHealth();
       if (tickNo % HEARTBEAT_EVERY_TICKS === 0 || health.state !== lastReportedState) {

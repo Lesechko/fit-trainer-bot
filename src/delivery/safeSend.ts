@@ -1,9 +1,10 @@
 import { logError, logWarn } from '../logging';
-import { classifyTelegramError } from './telegramErrors';
+import { classifyTelegramError, telegramErrorBody } from './telegramErrors';
 
 export type SendOutcome =
   | { ok: true }
-  | { ok: false; reason: 'blocked' | 'failed' };
+  /** `refused`: Telegram's answer to a malformed request (400). The same request never succeeds. */
+  | { ok: false; reason: 'blocked' | 'failed'; refused?: string };
 
 export type SafeSendDeps = {
   sleep: (ms: number) => Promise<void>;
@@ -77,7 +78,8 @@ export async function safeSend(
       }
 
       logError(scope, error);
-      return { ok: false, reason: 'failed' };
+      const body = telegramErrorBody(error);
+      return { ok: false, reason: 'failed', ...(body?.code === 400 ? { refused: body.description.slice(0, 150) } : {}) };
     }
   }
 }
