@@ -36,8 +36,9 @@ describe('resolveStartDate (review 2)', () => {
     assert.equal(resolveStartDate({ notice: 'welcome', startsOn: '2026-11-30', today }), '2026-11-30');
   });
 
-  it('a queued start keeps its scheduled date', () => {
-    assert.equal(resolveStartDate({ notice: 'welcome_scheduled', startsOn: '2026-11-20', today }), '2026-11-20');
+  it('a queued start keeps its scheduled date; one that came late starts today and loses no day', () => {
+    assert.equal(resolveStartDate({ notice: 'welcome_scheduled', startsOn: '2026-11-29', today }), '2026-11-29');
+    assert.equal(resolveStartDate({ notice: 'welcome_scheduled', startsOn: '2026-11-26', today }), today);
     assert.equal(resolveStartDate({ notice: 'welcome_scheduled', startsOn: null, today }), today);
   });
 });
