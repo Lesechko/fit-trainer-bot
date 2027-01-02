@@ -322,6 +322,16 @@ Otherwise nothing is sent, the reason is logged (`[healthcheck] no ping: …`, `
 
 Settings of the check: period 5 minutes, grace 10 minutes. Set the variable only on the production service: a test bot with the same URL would hide that production is down.
 
+## Erasing a person (`forget`)
+
+When a member asks the platform to erase her data, the platform queues a `forget` command: `{ kind: 'forget', enrollmentId: null, recipientRef: '<Telegram id>', payload: {} }`. The bot deletes everything it holds about that Telegram account in one transaction and answers `applied` (also when it knew nothing about her): `users` with her courses, progress and delivery ledger, `platform_enrollments`, delayed messages, unsent and sent platform events, `admin_context`. A used access code stays used, without the link to her. She gets no message. If she opens the bot again, she is a new person.
+
+Deploy this bot version before the platform one that sends `forget`: an older bot rejects the command as `unknown_kind` and never retries it.
+
+Not covered: messages already in Telegram chats, Railway logs (they hold no names) and database backups.
+
+`/deleteuser` is for testing: it frees the access code and leaves platform rows.
+
 ## Project Structure
 
 ```
