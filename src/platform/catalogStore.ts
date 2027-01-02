@@ -44,18 +44,18 @@ async function ensureCourseRows(catalog: DeliveryCatalog): Promise<void> {
   }
 }
 
-/** Fetch if changed; keep the cache on any failure. */
-export async function refreshCatalog(): Promise<void> {
+/** Fetch if changed; keep the cache on any failure. False: the platform did not give a usable catalog. */
+export async function refreshCatalog(): Promise<boolean> {
   const have = current?.version ?? '';
   const res = await platformRequest<DeliveryCatalog>('GET', `/catalog${have ? `?have=${encodeURIComponent(have)}` : ''}`);
   if (!res.ok) {
     logError('platform:catalog', { name: 'Error', message: res.error });
-    return;
+    return false;
   }
-  if (res.status === 304 || !res.data) return;
+  if (res.status === 304 || !res.data) return true;
   if (!isDeliveryCatalog(res.data)) {
     logError('platform:catalog', { name: 'Error', message: 'bad catalog shape' });
-    return;
+    return false;
   }
   await db.query(
     `INSERT INTO platform_catalog (id, version, catalog, fetched_at) VALUES (1, $1, $2, NOW())
@@ -65,6 +65,7 @@ export async function refreshCatalog(): Promise<void> {
   await ensureCourseRows(res.data);
   current = res.data;
   logInfo('platform:catalog', `updated to ${current.version} (${current.intensives.length} intensive(s))`);
+  return true;
 }
 
 /** For tests: install a catalog without the database. */

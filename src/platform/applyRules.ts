@@ -32,10 +32,10 @@ export function decideApply(input: {
 
 /**
  * Day 1 for an immediate start is the day it is applied (a late first /start
- * must not shift the programme into the past). A queued start keeps its date.
+ * must not shift the programme into the past). A queued start keeps its date,
+ * unless the command came after it: the platform repeats for 48 hours.
  */
 export function resolveStartDate(input: { notice: EnrollNotice; startsOn: string | null; today: string }): string {
-  if (input.notice === 'welcome_scheduled') return input.startsOn ?? input.today;
   if (!input.startsOn) return input.today;
   return input.startsOn > input.today ? input.startsOn : input.today;
 }
