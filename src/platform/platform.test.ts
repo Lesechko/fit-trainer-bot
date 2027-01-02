@@ -114,7 +114,7 @@ describe('sendCatalogBlocks', () => {
     const telegram = { sendVideo: async () => { sent += 1; return {}; }, sendMessage: async () => { sent += 1; return {}; } } as unknown as TelegramSender;
     const outcome = await sendCatalogBlocks(telegram, 7, 'il-x', [{ type: 'media', mediaFileId: 'mf', telegramFileId: null }], {}, deps);
     assert.equal(sent, 0);
-    assert.deepEqual(outcome, { ok: false, reason: 'failed' });
+    assert.deepEqual(outcome, { ok: false, reason: 'failed', unsent: 'empty' });
   });
 });
 

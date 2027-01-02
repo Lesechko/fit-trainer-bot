@@ -202,6 +202,26 @@ const migrations: Migration[] = [
       `);
     },
   },
+  {
+    // One bad event or lesson part must not stop or repeat the rest: how often an
+    // event was rejected, how far a lesson got, what the admin was told about.
+    // Only additions: the previous version works with them.
+    name: 'delivery_resilience',
+    up: async () => {
+      await db.query('ALTER TABLE platform_events_outbox ADD COLUMN IF NOT EXISTS rejections INTEGER NOT NULL DEFAULT 0');
+      await db.query('ALTER TABLE platform_events_outbox ADD COLUMN IF NOT EXISTS parked_at TIMESTAMPTZ');
+      await db.query('ALTER TABLE platform_events_outbox ADD COLUMN IF NOT EXISTS last_error TEXT');
+      await db.query('ALTER TABLE daily_deliveries ADD COLUMN IF NOT EXISTS parts_sent INTEGER NOT NULL DEFAULT 0');
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS delivery_problems (
+          key TEXT PRIMARY KEY,
+          text TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          notified_at TIMESTAMPTZ
+        )
+      `);
+    },
+  },
   // Add future migrations here
 ];
 

@@ -150,7 +150,7 @@ describe('safeSend', () => {
 
     const outcome = await safeSend(1, 'test', op, deps);
 
-    assert.deepEqual(outcome, { ok: false, reason: 'failed' });
+    assert.deepEqual(outcome, { ok: false, reason: 'failed', refused: 'Bad Request: wrong file identifier' });
     assert.equal(calls(), 1);
     assert.deepEqual(sleeps, []);
     assert.deepEqual(blocked, []);

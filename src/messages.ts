@@ -278,6 +278,15 @@ export const ADMIN_DELIVERY_FAILING = (error: string) =>
   `⚠️ Розсилка уроків з помилкою — уроки й мотивація можуть не надсилатися.\n\n${error}\n\nДеталі — у логах Railway. Наступне нагадування не раніше ніж за годину.`;
 export const ADMIN_DELIVERY_RECOVERED = '✅ Розсилка уроків знову працює.';
 
+// Delivery problems (bot admin), each told once
+export const ADMIN_DELIVERY_PROBLEMS = (problems: string[]) => `⚠️ Доставка: потрібна увага.\n\n${problems.map((p) => `• ${p}`).join('\n')}`;
+export const PROBLEM_REFUSED_PART = (slug: string, day: number, part: string, answer: string) =>
+  `${slug}, день ${day}, частина ${part}: Telegram її не прийняв (${answer}). Решта уроку йде без неї. Виправ урок в адмінці платформи.`;
+export const PROBLEM_UNKNOWN_BLOCK = (slug: string, day: number, part: string) =>
+  `${slug}, день ${day}, частина ${part}: бот не знає такого типу блоку й пропустив його. Потрібне оновлення бота.`;
+export const PROBLEM_EVENT_PARKED = (type: string, reason: string, attempts: number) =>
+  `Подію «${type}» сайт не прийняв ${attempts} разів (${reason}). Її відкладено, інші події йдуть далі.`;
+
 // Old WayForPay return link /start paid-<slug> (closed)
 export const PAID_LINK_CLOSED = 'Оплата курсу тепер на сайті. Увійди через Telegram і оплати там — після оплати курс сам з’явиться тут.';
 export const PAID_LINK_CLOSED_NO_URL = 'Оплата курсу тепер на сайті Марго. Якщо ти вже оплатила — напиши @fitness_coach93.';
