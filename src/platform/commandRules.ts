@@ -12,8 +12,12 @@ const NOTICES: readonly EnrollNotice[] = ['welcome', 'queued', 'welcome_schedule
 
 /** Pure: is this command well-formed for the bot? */
 export function validateCommand(cmd: LeasedCommand): { ok: true } | { ok: false; reason: string } {
-  if (!['enroll', 'revoke', 'restore', 'catalog_changed'].includes(cmd.kind)) return { ok: false, reason: 'unknown_kind' };
+  if (!['enroll', 'revoke', 'restore', 'catalog_changed', 'forget'].includes(cmd.kind)) return { ok: false, reason: 'unknown_kind' };
   if (cmd.kind === 'catalog_changed') return { ok: true };
+  // A person, not an enrollment: she may have none.
+  if (cmd.kind === 'forget') {
+    return cmd.recipientRef && /^[1-9]\d{0,18}$/.test(cmd.recipientRef) ? { ok: true } : { ok: false, reason: 'no_recipient' };
+  }
   if (!cmd.enrollmentId) return { ok: false, reason: 'no_enrollment' };
   if (cmd.kind === 'enroll') {
     if (!cmd.recipientRef || !/^\d+$/.test(cmd.recipientRef)) return { ok: false, reason: 'no_recipient' };

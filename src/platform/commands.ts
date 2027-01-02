@@ -3,12 +3,13 @@ import { db } from '../db';
 import { logError, logInfo } from '../logging';
 import { platformRequest } from './client';
 import { receiveEnrollCommand, restoreEnrollment, revokeEnrollment, type EnrollNotice } from './enrollments';
+import { forgetPerson } from './forget';
 
 import { validateCommand, type LeasedCommand } from './commandRules';
 
 type Ack = { id: string; outcome: 'applied' | 'duplicate' | 'rejected'; reason?: string };
 
-async function applyCommand(bot: Telegraf<Context>, cmd: LeasedCommand): Promise<Ack> {
+export async function applyCommand(bot: Telegraf<Context>, cmd: LeasedCommand): Promise<Ack> {
   const seen = await db.query('SELECT 1 FROM processed_commands WHERE id = $1', [cmd.id]);
   if ((seen.rowCount ?? 0) > 0) return { id: cmd.id, outcome: 'duplicate' };
 
@@ -35,6 +36,8 @@ async function applyCommand(bot: Telegraf<Context>, cmd: LeasedCommand): Promise
     await revokeEnrollment(cmd.enrollmentId!, cmd.recipientRef && /^\d+$/.test(cmd.recipientRef) ? Number(cmd.recipientRef) : null);
   } else if (cmd.kind === 'restore') {
     await restoreEnrollment(bot, cmd.enrollmentId!);
+  } else if (cmd.kind === 'forget') {
+    await forgetPerson(cmd.recipientRef!);
   }
   await db.query('INSERT INTO processed_commands (id, outcome) VALUES ($1, $2) ON CONFLICT DO NOTHING', [cmd.id, 'applied']);
   return { id: cmd.id, outcome: 'applied' };
